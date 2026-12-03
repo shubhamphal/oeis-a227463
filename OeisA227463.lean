@@ -214,7 +214,7 @@ private lemma hasSubst_arcsinhDivExp : PowerSeries.HasSubst arcsinhDivExp :=
   PowerSeries.HasSubst.of_constantCoeff_zero' constantCoeff_arcsinhDivExp
 
 private lemma derivative_smul_rat (c : ℚ) (f : PowerSeries ℚ) :
-    PowerSeries.derivative ℚ (c • f) = c • PowerSeries.derivative ℚ f := by
+    PowerSeries.derivative (c • f) = c • PowerSeries.derivative f := by
   ext n
   simp [PowerSeries.coeff_derivative]
 
@@ -235,7 +235,7 @@ private lemma constantCoeff_subst_eq {u : PowerSeries ℚ}
     simp [PowerSeries.coeff_zero_eq_constantCoeff_apply, hu, zero_pow hd]
 
 private lemma derivative_evalNegHom_exp :
-    PowerSeries.derivative ℚ (PowerSeries.evalNegHom (PowerSeries.exp ℚ)) =
+    PowerSeries.derivative (PowerSeries.evalNegHom (PowerSeries.exp ℚ)) =
       -PowerSeries.evalNegHom (PowerSeries.exp ℚ) := by
   ext n
   rw [PowerSeries.coeff_derivative, map_neg, coeff_evalNegHom, coeff_evalNegHom,
@@ -246,11 +246,11 @@ private lemma derivative_evalNegHom_exp :
   push_cast
   field_simp
 
-private lemma derivative_sinhSeries : PowerSeries.derivative ℚ sinhSeries = coshSeries := by
+private lemma derivative_sinhSeries : PowerSeries.derivative sinhSeries = coshSeries := by
   rw [sinhSeries, coshSeries, derivative_smul_rat, map_sub, PowerSeries.derivative_exp,
     derivative_evalNegHom_exp, sub_neg_eq_add]
 
-private lemma derivative_coshSeries : PowerSeries.derivative ℚ coshSeries = sinhSeries := by
+private lemma derivative_coshSeries : PowerSeries.derivative coshSeries = sinhSeries := by
   rw [sinhSeries, coshSeries, derivative_smul_rat, map_add, PowerSeries.derivative_exp,
     derivative_evalNegHom_exp, ← sub_eq_add_neg]
 
@@ -295,7 +295,7 @@ private lemma exp_subst_zero :
         | succ k => simp [zero_pow (Nat.succ_ne_zero k)]
 
 private lemma derivative_expSinhSeries (z : ℚ) :
-    PowerSeries.derivative ℚ (expSinhSeries z) = z • (expSinhSeries z * coshSeries) := by
+    PowerSeries.derivative (expSinhSeries z) = z • (expSinhSeries z * coshSeries) := by
   have hzs : PowerSeries.HasSubst (z • sinhSeries) := hasSubst_sinhSeries.smul' z
   rw [expSinhSeries, PowerSeries.derivative_subst hzs, PowerSeries.derivative_exp,
     derivative_smul_rat, derivative_sinhSeries, mul_smul_comm]
@@ -325,8 +325,8 @@ private lemma exp_subst_add {f g : PowerSeries ℚ}
     rw [heval, ← PowerSeries.subst_mul hu, PowerSeries.exp_mul_exp_neg_eq_one]
     simpa using PowerSeries.subst_coe hu (1 : Polynomial ℚ)
   have hderiv : ∀ u : PowerSeries ℚ, PowerSeries.HasSubst u →
-      PowerSeries.derivative ℚ (PowerSeries.subst u (PowerSeries.exp ℚ)) =
-        PowerSeries.subst u (PowerSeries.exp ℚ) * PowerSeries.derivative ℚ u := by
+      PowerSeries.derivative (PowerSeries.subst u (PowerSeries.exp ℚ)) =
+        PowerSeries.subst u (PowerSeries.exp ℚ) * PowerSeries.derivative u := by
     intro u hu
     rw [PowerSeries.derivative_subst hu, PowerSeries.derivative_exp]
   have hnf : PowerSeries.HasSubst (-f) := by simpa using hf.smul' (-1 : ℚ)
@@ -380,14 +380,14 @@ private lemma exp_subst_natMul {f : PowerSeries ℚ} (hf0 : PowerSeries.constant
 
 /-- `(d/dX arcsinh(X))^2 * (1 + X^2) = 1` via the differential equation of `(1 + X^2)^{-1/2}`. -/
 private lemma derivative_arcsinhSeries_sq_mul :
-    (PowerSeries.derivative ℚ arcsinhSeries) ^ 2 * (1 + PowerSeries.X ^ 2) = 1 := by
-  set h : PowerSeries ℚ := PowerSeries.derivative ℚ arcsinhSeries
+    (PowerSeries.derivative arcsinhSeries) ^ 2 * (1 + PowerSeries.X ^ 2) = 1 := by
+  set h : PowerSeries ℚ := PowerSeries.derivative arcsinhSeries
   have hcoeff : ∀ n : ℕ, PowerSeries.coeff n h =
       if n % 2 = 0 then
         (-1 : ℚ) ^ (n / 2) * (Nat.choose (2 * (n / 2)) (n / 2) : ℚ) / (4 : ℚ) ^ (n / 2)
       else 0 := by
     intro n
-    rw [show h = PowerSeries.derivative ℚ arcsinhSeries from rfl, PowerSeries.coeff_derivative]
+    rw [show h = PowerSeries.derivative arcsinhSeries from rfl, PowerSeries.coeff_derivative]
     simp only [arcsinhSeries, PowerSeries.coeff_mk]
     by_cases he : n % 2 = 0
     · have ho : (n + 1) % 2 = 1 := by omega
@@ -399,12 +399,12 @@ private lemma derivative_arcsinhSeries_sq_mul :
     · have ho : (n + 1) % 2 = 0 := by omega
       simp [he, ho]
   -- Prove `(1 + X^2) * D h + X * h = 0`, hence `D(h^2 * (1 + X^2)) = 0`.
-  have hode : (1 + PowerSeries.X ^ 2) * PowerSeries.derivative ℚ h + PowerSeries.X * h = 0 := by
+  have hode : (1 + PowerSeries.X ^ 2) * PowerSeries.derivative h + PowerSeries.X * h = 0 := by
     ext n
     simp only [map_add, map_zero, add_mul, one_mul, PowerSeries.coeff_derivative]
     cases n with
     | zero =>
-        have hX2 : PowerSeries.coeff 0 (PowerSeries.X ^ 2 * PowerSeries.derivative ℚ h) = 0 := by
+        have hX2 : PowerSeries.coeff 0 (PowerSeries.X ^ 2 * PowerSeries.derivative h) = 0 := by
           rw [PowerSeries.X_pow_mul, PowerSeries.coeff_mul_X_pow']
           simp
         have hX1 : PowerSeries.coeff 0 (PowerSeries.X * h) = 0 := by
@@ -414,8 +414,8 @@ private lemma derivative_arcsinhSeries_sq_mul :
     | succ m =>
         have hX1 : PowerSeries.coeff (m + 1) (PowerSeries.X * h) = PowerSeries.coeff m h :=
           (PowerSeries.coeff_succ_X_mul m h)
-        have hX2 : PowerSeries.coeff (m + 1) (PowerSeries.X ^ 2 * PowerSeries.derivative ℚ h) =
-            if m = 0 then 0 else PowerSeries.coeff (m - 1) (PowerSeries.derivative ℚ h) := by
+        have hX2 : PowerSeries.coeff (m + 1) (PowerSeries.X ^ 2 * PowerSeries.derivative h) =
+            if m = 0 then 0 else PowerSeries.coeff (m - 1) (PowerSeries.derivative h) := by
           cases m with
           | zero =>
               rw [PowerSeries.X_pow_mul, PowerSeries.coeff_mul_X_pow']
@@ -477,21 +477,21 @@ private lemma derivative_arcsinhSeries_sq_mul :
             linear_combination (-2 : ℚ) * (-1 : ℚ) ^ k * hck'
           · simp [hme]
   apply PowerSeries.derivative.ext
-  · have hdX2 : PowerSeries.derivative ℚ (1 + PowerSeries.X ^ 2 : PowerSeries ℚ) =
+  · have hdX2 : PowerSeries.derivative (1 + PowerSeries.X ^ 2 : PowerSeries ℚ) =
         2 * PowerSeries.X := by
       rw [map_add, PowerSeries.derivative_one, zero_add, PowerSeries.derivative_pow]; simp [two_mul]
-    have hdh2 : PowerSeries.derivative ℚ (h ^ 2) = 2 * h * PowerSeries.derivative ℚ h := by
+    have hdh2 : PowerSeries.derivative (h ^ 2) = 2 * h * PowerSeries.derivative h := by
       rw [PowerSeries.derivative_pow]
       simp [mul_assoc]
     calc
-      PowerSeries.derivative ℚ (h ^ 2 * (1 + PowerSeries.X ^ 2))
-          = h ^ 2 * PowerSeries.derivative ℚ (1 + PowerSeries.X ^ 2) +
-              (1 + PowerSeries.X ^ 2) * PowerSeries.derivative ℚ (h ^ 2) := by
+      PowerSeries.derivative (h ^ 2 * (1 + PowerSeries.X ^ 2))
+          = h ^ 2 * PowerSeries.derivative (1 + PowerSeries.X ^ 2) +
+              (1 + PowerSeries.X ^ 2) * PowerSeries.derivative (h ^ 2) := by
             rw [Derivation.leibniz]; simp only [smul_eq_mul]
-      _ = 2 * h * ((1 + PowerSeries.X ^ 2) * PowerSeries.derivative ℚ h + PowerSeries.X * h) := by
+      _ = 2 * h * ((1 + PowerSeries.X ^ 2) * PowerSeries.derivative h + PowerSeries.X * h) := by
             rw [hdX2, hdh2]; ring
       _ = 0 := by rw [hode, mul_zero]
-      _ = PowerSeries.derivative ℚ (1 : PowerSeries ℚ) := by simp
+      _ = PowerSeries.derivative (1 : PowerSeries ℚ) := by simp
   · have hc0 : PowerSeries.constantCoeff h = 1 := by
       rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, hcoeff 0]
       simp
@@ -500,9 +500,9 @@ private lemma derivative_arcsinhSeries_sq_mul :
 private lemma arcsinh_subst_sinh :
     PowerSeries.subst sinhSeries arcsinhSeries = PowerSeries.X := by
   set g : PowerSeries ℚ := PowerSeries.subst sinhSeries arcsinhSeries
-  set d : PowerSeries ℚ := PowerSeries.derivative ℚ g
+  set d : PowerSeries ℚ := PowerSeries.derivative g
   have hdsq : d ^ 2 = 1 := by
-    have hd : d = PowerSeries.subst sinhSeries (PowerSeries.derivative ℚ arcsinhSeries) *
+    have hd : d = PowerSeries.subst sinhSeries (PowerSeries.derivative arcsinhSeries) *
         coshSeries := by
       simp only [d, g, PowerSeries.derivative_subst hasSubst_sinhSeries, derivative_sinhSeries]
     have hsub := congr_arg (PowerSeries.subst sinhSeries) derivative_arcsinhSeries_sq_mul
@@ -524,7 +524,7 @@ private lemma arcsinh_subst_sinh :
         (d - 1) * (d + 1) = d ^ 2 - 1 := by ring
         _ = 0 := by rw [hdsq, sub_self]
     have hd0 : PowerSeries.constantCoeff d = 1 := by
-      rw [show d = PowerSeries.derivative ℚ g from rfl,
+      rw [show d = PowerSeries.derivative g from rfl,
         show g = PowerSeries.subst sinhSeries arcsinhSeries from rfl,
         PowerSeries.derivative_subst hasSubst_sinhSeries, derivative_sinhSeries, map_mul,
         constantCoeff_subst_eq constantCoeff_sinhSeries, constantCoeff_coshSeries, mul_one,
@@ -791,7 +791,7 @@ private lemma existsUnique_compositional_inv (F : PowerSeries ℚ)
 private lemma coeff_expSinhSeries (z : ℚ) (n : ℕ) :
     (n.factorial : ℚ) * PowerSeries.coeff n (expSinhSeries z) =
       ∑ k ∈ Finset.range (n + 1), (oddBlockPart n k : ℚ) * z ^ k := by
-  have hderiv : PowerSeries.derivative ℚ (expSinhSeries z) =
+  have hderiv : PowerSeries.derivative (expSinhSeries z) =
       z • (coshSeries * expSinhSeries z) := by
     rw [derivative_expSinhSeries z, mul_comm]
   induction n using Nat.strong_induction_on with
@@ -1034,32 +1034,32 @@ private lemma shifted_reversion_core (c : ℤ) :
     have hBH : PowerSeries.subst H B = sinhSeries := by
       rw [← hFH, ← PowerSeries.subst_comp_subst_apply hF hasSubst_sinhSeries, hFB,
         PowerSeries.subst_X hasSubst_sinhSeries]
-    have hdBH : PowerSeries.subst H (PowerSeries.derivative ℚ B) *
-        PowerSeries.derivative ℚ H = coshSeries := by
-      have := congr_arg (PowerSeries.derivative ℚ) hBH
+    have hdBH : PowerSeries.subst H (PowerSeries.derivative B) *
+        PowerSeries.derivative H = coshSeries := by
+      have := congr_arg (PowerSeries.derivative) hBH
       simpa [PowerSeries.derivative_subst hH, derivative_sinhSeries] using this
-    have hdV : PowerSeries.derivative ℚ V = (-(c : ℚ)) • (coshSeries * V) := by
+    have hdV : PowerSeries.derivative V = (-(c : ℚ)) • (coshSeries * V) := by
       rw [show V = expSinhSeries (-(c : ℚ)) from rfl, derivative_expSinhSeries, mul_comm]
-    have hdH : PowerSeries.derivative ℚ H = V + PowerSeries.X * PowerSeries.derivative ℚ V := by
+    have hdH : PowerSeries.derivative H = V + PowerSeries.X * PowerSeries.derivative V := by
       simp [H, Derivation.leibniz, smul_eq_mul, add_comm]
     -- Key residue lemma: for `1 <= k <= n`, `[X^{n-k}] (W^{n-k+1} * H') = if k = n then 1 else 0`.
     have hres : ∀ n k : ℕ, 1 ≤ k → k ≤ n →
-        PowerSeries.coeff (n - k) (W ^ (n - k + 1) * PowerSeries.derivative ℚ H) =
+        PowerSeries.coeff (n - k) (W ^ (n - k + 1) * PowerSeries.derivative H) =
           if k = n then 1 else 0 := by
       intro n k hk hkn
       set m : ℕ := n - k
       rcases Nat.eq_zero_or_pos m with hm0 | hmpos
       · have hkn' : k = n := by omega
         have hWV : W * V = 1 := by rw [mul_comm, hVW]
-        have hWX : W * (PowerSeries.X * PowerSeries.derivative ℚ V) =
-            PowerSeries.X * (W * PowerSeries.derivative ℚ V) := by ring
+        have hWX : W * (PowerSeries.X * PowerSeries.derivative V) =
+            PowerSeries.X * (W * PowerSeries.derivative V) := by ring
         rw [hm0, zero_add, pow_one, if_pos hkn', hdH, mul_add, hWV, hWX,
           map_add, PowerSeries.coeff_one, if_pos rfl, PowerSeries.coeff_zero_X_mul, add_zero]
       · have hk_ne : k ≠ n := by omega
         simp only [hk_ne, ↓reduceIte]
-        have hdWm : PowerSeries.derivative ℚ (W ^ m) =
-            -(m : ℚ) • (W ^ (m + 1) * PowerSeries.derivative ℚ V) := by
-          have hdW : PowerSeries.derivative ℚ W = (c : ℚ) • (coshSeries * W) := by
+        have hdWm : PowerSeries.derivative (W ^ m) =
+            -(m : ℚ) • (W ^ (m + 1) * PowerSeries.derivative V) := by
+          have hdW : PowerSeries.derivative W = (c : ℚ) • (coshSeries * W) := by
             rw [show W = expSinhSeries (c : ℚ) from rfl, derivative_expSinhSeries, mul_comm]
           rw [PowerSeries.derivative_pow, hdW, hdV]
           have hqs : ∀ (r : ℚ) (u : PowerSeries ℚ), r • u = PowerSeries.C r * u := by
@@ -1078,8 +1078,8 @@ private lemma shifted_reversion_core (c : ℤ) :
             _ = -(PowerSeries.C (m : ℚ) *
                   (W ^ (m + 1) * -(PowerSeries.C (c : ℚ) * (coshSeries * V)))) := by
                 rw [h1]; ring
-        have hid : (m : ℚ) • (W ^ (m + 1) * PowerSeries.derivative ℚ H) =
-            (m : ℚ) • W ^ m - PowerSeries.X * PowerSeries.derivative ℚ (W ^ m) := by
+        have hid : (m : ℚ) • (W ^ (m + 1) * PowerSeries.derivative H) =
+            (m : ℚ) • W ^ m - PowerSeries.X * PowerSeries.derivative (W ^ m) := by
           have hqs : ∀ (r : ℚ) (u : PowerSeries ℚ), r • u = PowerSeries.C r * u := by
             intro r u; rw [Algebra.smul_def]; rfl
           rw [hdH, hdWm, mul_add, show W ^ (m + 1) * V = W ^ m * (V * W) by rw [pow_succ]; ring,
@@ -1089,7 +1089,7 @@ private lemma shifted_reversion_core (c : ℤ) :
         have hcm := congr_arg (PowerSeries.coeff m) hid
         obtain ⟨r, hr⟩ : ∃ r, m = r + 1 := ⟨m - 1, by omega⟩
         rw [map_smul, smul_eq_mul, map_sub, map_smul, smul_eq_mul] at hcm
-        have hxd : PowerSeries.coeff m (PowerSeries.X * PowerSeries.derivative ℚ (W ^ m)) =
+        have hxd : PowerSeries.coeff m (PowerSeries.X * PowerSeries.derivative (W ^ m)) =
             (m : ℚ) * PowerSeries.coeff m (W ^ m) := by
           rw [hr, PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_derivative]
           push_cast; ring
@@ -1106,22 +1106,22 @@ private lemma shifted_reversion_core (c : ℤ) :
         have hnpos : 1 ≤ n := Nat.succ_le_succ (Nat.zero_le m)
         -- Multiply `hdBH` by `W^n` and take `coeff m` (`m = n - 1`).
         have hlhs : PowerSeries.coeff m
-            (W ^ n * (PowerSeries.subst H (PowerSeries.derivative ℚ B) *
-              PowerSeries.derivative ℚ H)) =
+            (W ^ n * (PowerSeries.subst H (PowerSeries.derivative B) *
+              PowerSeries.derivative H)) =
             (n : ℚ) * PowerSeries.coeff n B := by
           rw [← mul_assoc, mul_comm (W ^ n), mul_assoc]
           -- Rewrite directly via expanding `subst H (derivative B)`.
           have hexp : PowerSeries.coeff m
-              (PowerSeries.subst H (PowerSeries.derivative ℚ B) *
-                (W ^ n * PowerSeries.derivative ℚ H)) =
+              (PowerSeries.subst H (PowerSeries.derivative B) *
+                (W ^ n * PowerSeries.derivative H)) =
               ∑ j ∈ Finset.range n,
-                PowerSeries.coeff j (PowerSeries.derivative ℚ B) *
-                  PowerSeries.coeff (m - j) (W ^ (n - j) * PowerSeries.derivative ℚ H) := by
+                PowerSeries.coeff j (PowerSeries.derivative B) *
+                  PowerSeries.coeff (m - j) (W ^ (n - j) * PowerSeries.derivative H) := by
             rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
             have hsub_term : ∀ p ≤ m,
-                PowerSeries.coeff p (PowerSeries.subst H (PowerSeries.derivative ℚ B)) =
+                PowerSeries.coeff p (PowerSeries.subst H (PowerSeries.derivative B)) =
                   ∑ j ∈ Finset.range (p + 1),
-                    PowerSeries.coeff j (PowerSeries.derivative ℚ B) *
+                    PowerSeries.coeff j (PowerSeries.derivative B) *
                       PowerSeries.coeff (p - j) (V ^ j) := by
               intro p _
               rw [PowerSeries.coeff_subst' hH,
@@ -1140,13 +1140,13 @@ private lemma shifted_reversion_core (c : ℤ) :
                     show ¬(d ≤ p) by omega])
             calc
               ∑ p ∈ Finset.range (m + 1),
-                  PowerSeries.coeff p (PowerSeries.subst H (PowerSeries.derivative ℚ B)) *
-                    PowerSeries.coeff (m - p) (W ^ n * PowerSeries.derivative ℚ H)
+                  PowerSeries.coeff p (PowerSeries.subst H (PowerSeries.derivative B)) *
+                    PowerSeries.coeff (m - p) (W ^ n * PowerSeries.derivative H)
                   = ∑ p ∈ Finset.range n, ∑ j ∈ Finset.range n,
                       if j ≤ p then
-                        PowerSeries.coeff j (PowerSeries.derivative ℚ B) *
+                        PowerSeries.coeff j (PowerSeries.derivative B) *
                           (PowerSeries.coeff (p - j) (V ^ j) *
-                            PowerSeries.coeff (m - p) (W ^ n * PowerSeries.derivative ℚ H))
+                            PowerSeries.coeff (m - p) (W ^ n * PowerSeries.derivative H))
                       else 0 := by
                     apply Finset.sum_congr rfl
                     intro p hp
@@ -1159,9 +1159,9 @@ private lemma shifted_reversion_core (c : ℤ) :
                     apply Finset.sum_congr rfl
                     intro j _; ring
               _ = ∑ j ∈ Finset.range n,
-                    PowerSeries.coeff j (PowerSeries.derivative ℚ B) *
+                    PowerSeries.coeff j (PowerSeries.derivative B) *
                       PowerSeries.coeff (m - j)
-                        (V ^ j * (W ^ n * PowerSeries.derivative ℚ H)) := by
+                        (V ^ j * (W ^ n * PowerSeries.derivative H)) := by
                     rw [Finset.sum_comm]
                     apply Finset.sum_congr rfl
                     intro j hj
@@ -1495,7 +1495,7 @@ private lemma sinh_pow_coeff (n k : ℕ) :
     simp [show ¬(k ≤ n) by omega]
 
 private lemma derivative_two_sinh_pow (k : ℕ) :
-    PowerSeries.derivative ℚ (PowerSeries.derivative ℚ (sinhSeries ^ k)) =
+    PowerSeries.derivative (PowerSeries.derivative (sinhSeries ^ k)) =
       ((k * (k - 1) : ℕ) : ℚ) • sinhSeries ^ (k - 2) + ((k ^ 2 : ℕ) : ℚ) • sinhSeries ^ k := by
   cases k with
   | zero => simp
@@ -1506,14 +1506,14 @@ private lemma derivative_two_sinh_pow (k : ℕ) :
       | succ r =>
           have hqs : ∀ (q : ℚ) (u : PowerSeries ℚ), q • u = PowerSeries.C q * u := by
             intro q u; rw [Algebra.smul_def]; rfl
-          have hd1 : PowerSeries.derivative ℚ (sinhSeries ^ (r + 2)) =
+          have hd1 : PowerSeries.derivative (sinhSeries ^ (r + 2)) =
               ((r + 2 : ℕ) : ℚ) • (sinhSeries ^ (r + 1) * coshSeries) := by
             rw [PowerSeries.derivative_pow, derivative_sinhSeries, hqs]
             simp only [show r + 2 - 1 = r + 1 by omega,
               show ((r + 2 : ℕ) : PowerSeries ℚ) = PowerSeries.C ((r + 2 : ℕ) : ℚ) from
                 (map_natCast PowerSeries.C (r + 2)).symm]
             ring
-          have hd2 : PowerSeries.derivative ℚ (sinhSeries ^ (r + 1) * coshSeries) =
+          have hd2 : PowerSeries.derivative (sinhSeries ^ (r + 1) * coshSeries) =
               ((r + 1 : ℕ) : ℚ) • (sinhSeries ^ r * coshSeries ^ 2) + sinhSeries ^ (r + 2) := by
             rw [Derivation.leibniz, PowerSeries.derivative_pow, derivative_sinhSeries,
               derivative_coshSeries]
