@@ -1,0 +1,202 @@
+version: "v0.4"
+
+project:
+  name: "oeis-a227463"
+  description: >-
+    Lean 4 / Mathlib formalization of the companion paper
+    paper/oeis_a227463.tex proving all four 2-adic valuation conjectures posed
+    by Peter Bala (September 3, 2026) for OEIS sequence A227463 (Paul D. Hanna,
+    July 13, 2013), where A(x) = sum_{n >= 1} a(n) x^n / n! is the series
+    reversion of arcsinh(x) / exp(x) and a(n) = (n - 1)! [x^n] exp(n sinh(x)):
+    v_2(a(8n + 1)) = 4n, v_2(a(8n + 3)) = 4n + 1, v_2(a(8n + 5)) = 4n + 2, and
+    v_2(a(8n + 4)) = 8n + 4 for all n >= 0. Extends these to an exact
+    classification of v_2(a(n)) for all n >= 1 across all eight residue classes
+    modulo 8 via an unramified block-weighted 2-adic operator filtration and
+    four unique simple 2-adic Hensel roots (nu_1 == 133, nu_2 == 150 mod 256;
+    mu_1 == 92, mu_2 == 75 mod 128), establishes universal dyadic periodicity
+    for P_{2m+1}(z) / 2^m (including odd-block Bell numbers A003724) and even
+    central-factorial row sums A135920, proves formal Lagrange inversion for
+    the shifted family A_c(x) = sinh(x exp(c A_c(x))), and proves Bala's
+    modular congruences and sharpened modulo p^(4r + 1) base-3 Wieferich
+    prime-power supercongruences for every odd prime p >= 3 and r >= 1.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.NT", "math.CO"]
+  msc2020: ["11B65", "11A07", "05A15", "05A18", "11B83", "11S80"]
+
+sources:
+  - title: "Complete 2-Adic Valuation Law, Superblock Dyadic Periodicity, and Prime-Power Supercongruences for OEIS A227463"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/oeis_a227463.tex"
+    relationship: "other"
+    note: "Complete proofs of Peter Bala's four 2-adic valuation conjectures for OEIS A227463, exact 2-adic valuation law for v_2(a(n)) across all eight residue classes modulo 8 with four unique 2-adic Hensel roots, superblock dyadic periodicity for P_{2m+1}(z) / 2^m (including A003724) and A135920, shifted formal Lagrange inversion, and sharpened modulo p^(4r + 1) base-3 Wieferich supercongruences, formalized in Lean 4 with companion AMS LaTeX paper (paper/oeis_a227463.tex, paper/oeis_a227463.pdf)."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Sequence A227463: E.g.f. equals the series reversion of arcsinh(x) / exp(x)"
+    authors:
+      - "Paul D. Hanna"
+      - "Peter Bala"
+    id: "https://oeis.org/A227463"
+    type: "other"
+    location: "The On-Line Encyclopedia of Integer Sequences, https://oeis.org/A227463 (July 13, 2013; formula and conjecture entry by Peter Bala, September 3, 2026)"
+    relationship: "background"
+    note: "Defines OEIS A227463 via the series reversion of arcsinh(x) / exp(x) and equivalence A(x) = sinh(x exp(A(x))) (Paul D. Hanna, July 13, 2013), and states the Lagrange expansion, modular and prime-power supercongruences, and four conjectural 2-adic valuations v_2(a(8n + 1)) = 4n, v_2(a(8n + 3)) = 4n + 1, v_2(a(8n + 5)) = 4n + 2, and v_2(a(8n + 4)) = 8n + 4 (Peter Bala, September 3, 2026)."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Lagrange inversion"
+    authors:
+      - "Ira M. Gessel"
+    id: "https://doi.org/10.1016/j.jcta.2016.06.018"
+    type: "paper"
+    location: "J. Combin. Theory Ser. A 144 (2016), 212-249"
+    relationship: "background"
+    note: "Reference for formal power series compositional inversion and Lagrange inversion formulas."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Central factorial numbers; their main properties and some applications"
+    authors:
+      - "P. L. Butzer"
+      - "M. Schmidt"
+      - "E. L. Stark"
+      - "L. Vogt"
+    id: "https://doi.org/10.1080/01630568908816313"
+    type: "paper"
+    location: "Numer. Funct. Anal. Optim. 10 (1989), no. 5-6, 419-488"
+    relationship: "background"
+    note: "Reference for central factorial numbers (OEIS A036969) governing the even-index expansion of a(2m) and row sums S(m) (OEIS A135920)."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete proofs of all nine exported theorems in namespace OeisA227463:
+    formal series reversion of arcsinh(x) / exp(x), equivalence with
+    A(x) = sinh(x exp(A(x))), and Lagrange expansion for a(n)
+    (egf_reversion_and_lagrange); shifted functional equation and Lagrange
+    formula for A_c(x) (egfShifted_functional_and_lagrange); universal
+    rescaling P_{2m+1}(z) = 2^m Q_m(z) and dyadic periodicity including
+    A003724 (odd_index_scaled_and_dyadic_periodicity); all four of Peter Bala's
+    2-adic valuation conjectures (bala_two_adic_conjectures); modulo-16
+    periodic odd parts and shifted v_2(a_c(8n + 7)) = 4n + 5
+    (odd_index_mod16_and_shifted_branch); complete v_2(a(8n + 7)) law with
+    unique 2-adic roots nu_1, nu_2 (odd_index_8n_add_7_hensel_classification);
+    even central-factorial formula, A135920 dyadic periodicity, v_2(a(8n)),
+    v_2(a(8n + 4)), and complete v_2(a(8n + 2)) and v_2(a(8n + 6)) laws with
+    unique 2-adic roots mu_1, mu_2
+    (even_index_central_factorial_and_complete_hensel); sharp lower parity
+    envelopes and unbounded 2-adic excess
+    (two_adic_parity_envelopes_and_unbounded_excess); and Bala's congruences
+    together with sharpened modulo p^(4r + 1) base-3 Wieferich prime-power
+    supercongruences across all odd primes
+    (bala_congruences_and_wieferich_supercongruences).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "Gemini"
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: >-
+        Gemini multi-agent system performing proof construction, Lean 4
+        formalization against Mathlib, kernel and axiom verification,
+        comparator checking, and AMS paper preparation.
+      scope: >-
+        Formal power series reversion, unramified superblock filtration and
+        Hensel root proofs, prime-power supercongruence proofs, Lean 4
+        formalization in OeisA227463.lean, and companion exposition
+        paper/oeis_a227463.tex.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: >-
+    Verified statement fidelity against OEIS A227463 (Paul D. Hanna, July 13,
+    2013; Peter Bala, September 3, 2026), checked zero-sorry and
+    standard-axiom-only compilation under mathlibStandardSet linters, verified
+    Challenge.lean against Solution.lean with comparator, independently checked
+    all numerical tables, Hensel roots, and supercongruences, and verified
+    alignment with paper/oeis_a227463.tex.
+
+dependencies:
+  lean: "leanprover/lean4:v4.35.0-rc2"
+  mathlib: "v4.35.0-rc2"
+
+entrypoints:
+  - path: "OeisA227463.lean"
+    description: >-
+      Self-contained formalization of the complete 2-adic valuation law,
+      superblock dyadic periodicity, shifted Lagrange inversion, and modulo
+      p^(4r + 1) Wieferich supercongruences for OEIS A227463.
+  - path: "Challenge.lean"
+    description: >-
+      Challenge interface containing all 17 public definitions and all nine
+      exported theorem statements for comparator verification.
+  - path: "Solution.lean"
+    description: >-
+      Solution module importing OeisA227463 for kernel-level verification
+      against Challenge.lean via comparator.
+
+alignment:
+  definitions: "matched"
+  statements:
+    - source: "Theorem 1.2(1) (paper/oeis_a227463.tex); OEIS A227463 generating function and Lagrange formula"
+      lean: "OeisA227463.egf_reversion_and_lagrange"
+      module: "OeisA227463"
+      status: "proved"
+      note: "Uniqueness and two-sided compositional inversion of A(x) for arcsinh(x) / exp(x), equivalence with A(x) = sinh(x exp(A(x))), positivity of a(n), and a(n) = (n - 1)! [x^n] exp(n sinh(x)) = P_n(n) / n."
+    - source: "Theorem 1.2(2) (paper/oeis_a227463.tex)"
+      lean: "OeisA227463.egfShifted_functional_and_lagrange"
+      module: "OeisA227463"
+      status: "proved"
+      note: "Unique solution A_c(x) of A_c(x) = sinh(x exp(c A_c(x))) with A_c(0) = 0 and Lagrange formula (c n) a_c(n) = P_n(c n) for all c in Z and n >= 1."
+    - source: "Theorem 1.3 (paper/oeis_a227463.tex); universal odd-index rescaling and OEIS A003724 dyadic periodicity"
+      lean: "OeisA227463.odd_index_scaled_and_dyadic_periodicity"
+      module: "OeisA227463"
+      status: "proved"
+      note: "Proves P_{2m+1}(z) = 2^m Q_m(z) and Q_{m + 2^(s+1)}(z) == Q_m(z) (mod 2^s) for all odd z, m >= 0, s >= 1, with specialization to odd-block Bell numbers B_odd(n) (A003724)."
+    - source: "Conjecture 1.1 and Theorem 1.4(1) / 1.5(3) (paper/oeis_a227463.tex); OEIS A227463 Bala 2-adic conjectures"
+      lean: "OeisA227463.bala_two_adic_conjectures"
+      module: "OeisA227463"
+      status: "proved"
+      note: "Proves v_2(a(8n + 1)) = 4n, v_2(a(8n + 3)) = 4n + 1, v_2(a(8n + 5)) = 4n + 2, and v_2(a(8n + 4)) = 8n + 4 for every n >= 0."
+    - source: "Theorem 1.4(1)-(2) (paper/oeis_a227463.tex)"
+      lean: "OeisA227463.odd_index_mod16_and_shifted_branch"
+      module: "OeisA227463"
+      status: "proved"
+      note: "Periodic modulo-16 odd parts of a(8n + 1), a(8n + 3), and a(8n + 5), and exact valuation v_2(P_{8n+7}(z)) = v_2(a_c(8n + 7)) = 4n + 5 for z, c == 3 or 5 (mod 8)."
+    - source: "Theorem 1.4(3) (paper/oeis_a227463.tex)"
+      lean: "OeisA227463.odd_index_8n_add_7_hensel_classification"
+      module: "OeisA227463"
+      status: "proved"
+      note: "Dyadic shift law for F_7(n) = a(8n + 7) / 2^(4n + 6) and complete valuation formula for v_2(a(8n + 7)) via unique 2-adic roots nu_1 == 133 and nu_2 == 150 (mod 256)."
+    - source: "Theorem 1.5(1)-(4) (paper/oeis_a227463.tex); OEIS A135920 periodicity and complete even-index valuation law"
+      lean: "OeisA227463.even_index_central_factorial_and_complete_hensel"
+      module: "OeisA227463"
+      status: "proved"
+      note: "Central-factorial expansion of a(2m), S(m + 3 * 2^s) == S(m) (mod 2^(s+2)) for A135920, exact v_2(a(8n)) and v_2(a(8n + 4)) with odd-part congruences, and complete v_2(a(8n + 2)) and v_2(a(8n + 6)) laws via unique 2-adic roots mu_1 == 92 and mu_2 == 75 (mod 128)."
+    - source: "Theorem 1.5(5) (paper/oeis_a227463.tex)"
+      lean: "OeisA227463.two_adic_parity_envelopes_and_unbounded_excess"
+      module: "OeisA227463"
+      status: "proved"
+      note: "Sharp lower bounds v_2(a(2m)) >= 2m - 1 and v_2(a(2m + 1)) >= m and unbounded 2-adic excess across all five non-constant branches."
+    - source: "Theorem 1.6 (paper/oeis_a227463.tex); OEIS A227463 Bala congruences and modulo p^(4r + 1) Wieferich supercongruences"
+      lean: "OeisA227463.bala_congruences_and_wieferich_supercongruences"
+      module: "OeisA227463"
+      status: "proved"
+      note: "Proves 2n | a(2n), a(2n + 1) == 1 (mod (2n + 1)^2), mod n^4 congruence for gcd(n, 30) = 1, a(p + 1) == 2 (mod p) for odd prime p >= 3, and modulo p^(4r + 1) base-3 Wieferich supercongruences for all odd primes p >= 3 and r >= 1."

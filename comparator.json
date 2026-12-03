@@ -1,0 +1,21 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "enable_nanoda": true,
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "theorem_names": [
+    "OeisA227463.egf_reversion_and_lagrange",
+    "OeisA227463.egfShifted_functional_and_lagrange",
+    "OeisA227463.odd_index_scaled_and_dyadic_periodicity",
+    "OeisA227463.bala_two_adic_conjectures",
+    "OeisA227463.odd_index_mod16_and_shifted_branch",
+    "OeisA227463.odd_index_8n_add_7_hensel_classification",
+    "OeisA227463.even_index_central_factorial_and_complete_hensel",
+    "OeisA227463.two_adic_parity_envelopes_and_unbounded_excess",
+    "OeisA227463.bala_congruences_and_wieferich_supercongruences"
+  ]
+}

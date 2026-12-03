@@ -1,0 +1,593 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[margin=1in]{geometry}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+
+\numberwithin{equation}{section}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\newcommand{\leandecl}[1]{\texttt{#1}}
+\newcommand{\asinh}{\mathrm{arcsinh}}
+\newcommand{\Bodd}{B_{\mathrm{odd}}}
+\newcommand{\Tcf}{T_{\mathrm{cf}}}
+\newcommand{\SB}{\mathrm{SB}}
+
+\emergencystretch=1.5em
+\raggedbottom
+
+\title[2-Adic Valuations, Dyadic Periodicity, and Supercongruences for A227463]{Complete 2-Adic Valuation Law, Superblock Dyadic Periodicity,\\and Prime-Power Supercongruences for OEIS A227463}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 11B65, 11A07; Secondary 05A15, 05A18, 11B83, 11S80}
+\keywords{Series reversion, Lagrange inversion, 2-adic valuation, Hensel lifting, dyadic periodicity, odd-block partitions, central factorial numbers, supercongruences, Wieferich primes, OEIS A227463}
+
+\begin{document}
+
+\begin{abstract}
+Let $A(x) = \sum_{n \ge 1} a(n) x^n / n! \in \mathbb{Q}[[x]]$ be the series reversion of $\asinh(x) / \exp(x)$, or equivalently the unique power series with $A(0) = 0$ and $A(x) = \sinh(x \exp(A(x)))$. Its positive integer coefficients $a(n) = (n - 1)! [x^n] \exp(n \sinh x)$ begin with $1$, $2$, $10$, $80$, $876$, $12192$, $206144$, $4104704$, \ldots\ and form OEIS sequence A227463, introduced by Paul D. Hanna on July 13, 2013. On September 3, 2026, Peter Bala recorded modular and prime-power congruences for $a(n)$ and conjectured the four exact 2-adic valuations $v_2(a(8n + 1)) = 4n$, $v_2(a(8n + 3)) = 4n + 1$, $v_2(a(8n + 5)) = 4n + 2$, and $v_2(a(8n + 4)) = 8n + 4$ for all $n \ge 0$.
+
+We prove all four conjectures unconditionally and determine the exact 2-adic valuation $v_2(a(n))$ for every integer $n \ge 1$ across all eight residue classes modulo $8$. Introducing an unramified block-weighted 2-adic filtration on upper-banded integer operators together with finite $8 \times 8$ and $4 \times 4$ superblock congruences, we show that for every odd integer $z$ the polynomial $P_n(z) = n! [x^n] \exp(z \sinh x)$ satisfies $P_{2m+1}(z) = 2^m Q_m(z)$ with $Q_m(z) \in \mathbb{Z}$ and universal dyadic periodicity $Q_{m + 2^{s+1}}(z) \equiv Q_m(z) \pmod{2^s}$ for all $m \ge 0$ and $s \ge 1$. In particular, the odd-block Bell numbers $\Bodd(n) = P_n(1)$ (OEIS A003724) satisfy $v_2(\Bodd(2m + 1)) = m$ for $m \not\equiv 3 \pmod 4$ and dyadic periodicity of period $2^{s+1}$ modulo $2^s$ after dividing by $2^m$, while the even central-factorial row sums $S(m) = \sum_{k=1}^m \Tcf(2m, 2k)$ (OEIS A135920) satisfy $S(m + 3 \cdot 2^s) \equiv S(m) \pmod{2^{s+2}}$ for all $m \ge 1$ and $s \ge 1$. On the remaining residue classes $n \equiv 0, 2, 6, 7 \pmod 8$, we prove $v_2(a(8n)) = 8n + 1 + v_2(n)$ ($n \ge 1$) and determine $v_2(a(8n + 7))$, $v_2(a(8n + 2))$, and $v_2(a(8n + 6))$ in terms of four unique simple 2-adic Hensel roots $(\nu_1, \nu_2, \mu_1, \mu_2) \in \mathbb{Z}_2^4$ satisfying $\nu_1 \equiv 133$, $\nu_2 \equiv 150 \pmod{256}$ and $\mu_1 \equiv 92$, $\mu_2 \equiv 75 \pmod{128}$. Finally, we prove formal Lagrange inversion for the shifted family $A_c(x) = \sinh(x \exp(c A_c(x)))$ and establish Bala's congruences together with sharpened modulo $p^{4r+1}$ base-$3$ Wieferich supercongruences for every odd prime $p \ge 3$ and $r \ge 1$. All results are formally verified in Lean~4.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{The sequence A227463 and Bala's conjectures}\label{subsec:seq}
+
+In July 2013, Paul D.~Hanna~\cite{Han13} introduced OEIS sequence A227463 with offset~$1$ through the exponential generating function
+\[
+A(x) = \sum_{n=1}^{\infty} a(n) \frac{x^n}{n!} \in \mathbb{Q}[[x]]
+\]
+defined as the series reversion (compositional inverse) of the odd-leading formal power series
+\[
+F(x) = \frac{\asinh(x)}{\exp(x)} = \asinh(x) \exp(-x) = \left(\sum_{m=0}^{\infty} \frac{(-1)^m \binom{2m}{m}}{4^m (2m + 1)} x^{2m+1}\right) e^{-x},
+\]
+or equivalently by the implicit functional equation
+\[
+A(x) = \sinh\bigl(x \exp(A(x))\bigr).
+\]
+The first twelve terms $a(1), \ldots, a(12)$ are $1$, $2$, $10$, $80$, $876$, $12192$, $206144$, $4104704$, $94092112$, $2440642560$, $70676191840$, and $2260198354944$. By Lagrange inversion~\cite{Com74,Ges16,Sta99}, the coefficients of $A(x)$ expand in terms of the exponential-hyperbolic Bell polynomials
+\[
+P_n(z) = n! [x^n] \exp(z \sinh x) = \sum_{k=0}^{n} T(n, k) z^k \qquad (n \ge 0),
+\]
+where $T(n, k)$ (OEIS A136630, Hanna~\cite{Han08}) counts partitions of an $n$-element set into $k$ blocks of odd cardinality. At $z = 1$, $\Bodd(n) = P_n(1) = \sum_{k=0}^n T(n, k)$ counts partitions of an $n$-element set into odd blocks (OEIS A003724, R.~H.~Hardin~\cite{Har}), beginning $1, 1, 1, 2, 5, 12, 37, 128, 457, 1872, \ldots$; along the diagonal $z = n$, the values $P_n(n) = n! [x^n] \exp(n \sinh x)$ form OEIS A293022 (Ilya Gutkovskiy~\cite{Gut17}).
+
+On September~3, 2026, Peter Bala~\cite{Han13} contributed a formula block to OEIS A227463 giving the representation
+\[
+a(n) = (n - 1)! [x^n] \exp(n \sinh x) = \frac{P_n(n)}{n} = \sum_{k=1}^{n} T(n, k) n^{k-1} \qquad (n \ge 1),
+\]
+recording the modular and prime-power congruences $a(2n) \equiv 0 \pmod{2n}$, $a(2n + 1) \equiv 1 \pmod{2n + 1}$, $a(p + 1) \equiv 2 \pmod p$ for prime $p$ (which holds for every odd prime $p \ge 3$, whereas $a(3) = 10 \equiv 0 \pmod 2$ at $p = 2$), $a(3^r) \equiv 1 \pmod{3^{2r}}$, and $a(p^r) \equiv 1 \pmod{p^{2r+1}}$ for all primes $p \ge 5$ and integers $r \ge 1$, and posing the following four-part 2-adic valuation conjecture. Throughout, for a prime $p$ and nonzero integer $N$, $v_p(N)$ denotes the largest integer $e \ge 0$ with $p^e \mid N$.
+
+\begin{conjecture}[{Peter Bala~\cite{Han13}, September~3, 2026, OEIS A227463}]\label{conj:bala}
+For every integer $n \ge 0$,
+\[
+v_2(a(8n + 1)) = 4n, \quad v_2(a(8n + 3)) = 4n + 1, \quad v_2(a(8n + 5)) = 4n + 2, \quad v_2(a(8n + 4)) = 8n + 4.
+\]
+\end{conjecture}
+
+Two concrete arithmetic features distinguish Conjecture~\ref{conj:bala} within the 2-adic study of Stirling and Bell sequences (Lengyel~\cite{Len94}; Amdeberhan, Manna, and Moll~\cite{AMM08}; Amdeberhan, De Angelis, and Moll~\cite{ADM13}). First, on odd indices $2m + 1$, the summands $T(2m + 1, 2r + 1) (2m + 1)^{2r}$ in $a(2m + 1)$ carry no explicit factor of $2$: the outer terms $T(2m + 1, 1) = 1$ and $T(2m + 1, 2m + 1) = 1$ are odd, and when $2m + 1 = 2^t - 1$ every entry $T(2m + 1, 2r + 1)$ ($0 \le r \le m$) is odd. Nevertheless, summing across $0 \le r \le m$ cancels at least $m$ powers of $2$, giving the purely linear valuation $v_2(a(2m + 1)) = m$ for $m \equiv 0, 1, 2 \pmod 4$ with zero binary-digit correction $s_2(m)$ (in contrast to $v_2((2m)!) = 2m - s_2(m)$). Second, Conjecture~\ref{conj:bala} omits the four residue classes $a(8n + 7)$, $a(8n)$, $a(8n + 2)$, and $a(8n + 6)$. As summarized in Table~\ref{tab:classes}, none of those four branches admits an affine formula in $n$: the three non-divisible-by-$8$ classes exhibit arbitrarily large 2-adic spikes such as $v_2(a(47)) = 32 = 23 + 9$, $v_2(a(183)) = 100 = 91 + 9$, $v_2(a(10)) = 14 = 10 + 4$, $v_2(a(106)) = 111 = 106 + 5$, and $v_2(a(286)) = 294 = 286 + 8$.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact 2-adic valuation $v_2(a(k))$ across all eight residue classes modulo~$8$. The baseline is $m = (k - 1)/2$ for odd $k = 2m + 1$ and $2m = k$ for even $k = 2m$.}\label{tab:classes}
+\footnotesize
+\begin{tabular}{@{}ccll@{}}
+\toprule
+Class & Base & Sample $k$ and excess over base & Exact governing law \\
+\midrule
+$8n + 1$ & $4n$ & $1, 9, 17, 25$: $0, 0, 0, 0$ & $0$; odd part period $4$ mod $16$ \\
+$8n + 3$ & $4n + 1$ & $3, 11, 19, 27$: $0, 0, 0, 0$ & $0$; odd part period $8$ mod $16$ \\
+$8n + 5$ & $4n + 2$ & $5, 13, 21, 29$: $0, 0, 0, 0$ & $0$; odd part period $8$ mod $16$ \\
+$8n + 7$ & $4n + 3$ & $7, 15, 23, 47, 55, 183$: $+3, +4, +4, +9, +6, +9$ & Roots $\nu_1, \nu_2 \in \mathbb{Z}_2$ ($n \equiv 5, 6 \bmod 8$) \\
+$8n$ & $8n$ & $8, 16, 24, 32$: $+1, +2, +1, +3$ & $1 + v_2(n)$ ($n \ge 1$) \\
+$8n + 2$ & $8n + 2$ & $2, 10, 18, 34, 106$: $-1, +4, -1, +2, +5$ & $-1$ ($n \not\equiv 1 \bmod 3$); $\mu_1 \in \mathbb{Z}_2$ ($n = 3j + 1$) \\
+$8n + 4$ & $8n + 4$ & $4, 12, 20, 28$: $0, 0, 0, 0$ & $0$; odd part $21(2n + 1) \bmod 32$ ($n \ge 1$) \\
+$8n + 6$ & $8n + 6$ & $6, 14, 22, 46, 94, 286$: $-1, -1, +2, +3, +5, +8$ & $-1$ ($n \not\equiv 2 \bmod 3$); $\mu_2 \in \mathbb{Z}_2$ ($n = 3j + 2$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Main results}\label{subsec:main}
+
+We prove Conjecture~\ref{conj:bala} and determine $v_2(a(n))$ for every $n \ge 1$, alongside universal dyadic periodicity theorems for $P_{2m+1}(z) / 2^m$, A003724, and A135920, formal Lagrange inversion for the shifted family $A_c(x)$, and modulo $p^{4r+1}$ base-$3$ Wieferich supercongruences for all odd primes. For a nonzero 2-adic integer $\xi \in \mathbb{Z}_2$, we write $v_2(\xi) \in \mathbb{N}$ for its 2-adic valuation.
+
+\begin{theorem}[Formal series reversion and shifted Lagrange inversion]\label{thm:lagrange}
+The following identities hold in $\mathbb{Q}[[x]]$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item The series $A(x) = \sum_{n \ge 1} a(n) x^n / n! \in \mathbb{Q}[[x]]$ with $a(n) = \sum_{k=1}^n T(n, k) n^{k-1} \in \mathbb{N}_{> 0}$ is the unique formal power series with $A(0) = 0$ satisfying $F(A(x)) = x$ and $A(F(x)) = x$ for $F(x) = \asinh(x) \exp(-x)$, and the unique formal power series with $A(0) = 0$ satisfying $A(x) = \sinh(x \exp(A(x)))$. For every $n \ge 1$, $a(n) = (n - 1)! [x^n] \exp(n \sinh x)$ and $n\, a(n) = P_n(n)$.
+\item For every $c \in \mathbb{Z}$, setting $a_c(n) = \sum_{k=1}^n T(n, k) (c n)^{k-1} \in \mathbb{Z}$ for $n \ge 1$, the series $A_c(x) = \sum_{n \ge 1} a_c(n) x^n / n!$ is the unique formal power series with $A_c(0) = 0$ satisfying $A_c(x) = \sinh(x \exp(c A_c(x)))$, and $(c n) a_c(n) = P_n(c n)$ for all $n \ge 1$ (so $a_c(n) = P_n(c n) / (c n)$ whenever $c \ne 0$).
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Universal odd-index rescaling and dyadic periodicity]\label{thm:odd-period}
+Define the nonnegative integer triangle $d_k(m)$ ($m, k \ge 0$) by $d_0(0) = 1$, $d_k(0) = 0$ for $k \ge 1$, and
+\begin{equation}\label{eq:dk-rec}
+d_k(m + 1) = d_{k-1}(m) + \bigl(1 + 2 k (k + 1)\bigr) d_k(m) + 2 (k + 1)^2 d_{k+1}(m) + \frac{(k + 1)(k + 2)}{2} d_{k+2}(m),
+\end{equation}
+with $d_{-1}(m) = 0$. For every odd integer $z$ and every $m \ge 0$, setting $w = (z^2 - 1) / 8 \in \mathbb{Z}$, one has $P_{2m+1}(z) = 2^m Q_m(z)$, where
+\begin{equation}\label{eq:Qm}
+Q_m(z) = z \sum_{k=0}^{m} 4^k w^k d_k(m) \in \mathbb{Z},
+\end{equation}
+and for every integer $s \ge 1$ and $m \ge 0$,
+\begin{equation}\label{eq:Qm-per}
+Q_{m + 2^{s+1}}(z) \equiv Q_m(z) \pmod{2^s}.
+\end{equation}
+In particular, the odd-block Bell numbers $\Bodd(n) = P_n(1)$ (OEIS A003724) satisfy $\Bodd(2m) \equiv 1 \pmod 2$, $\Bodd(2m + 1) = 2^m d_0(m)$, $v_2(\Bodd(2m + 1)) = m$ for all $m \not\equiv 3 \pmod 4$, and
+\[
+\frac{\Bodd(2(m + 2^{s+1}) + 1)}{2^{m + 2^{s+1}}} \equiv \frac{\Bodd(2m + 1)}{2^m} \pmod{2^s} \qquad (m \ge 0,\; s \ge 1).
+\]
+\end{theorem}
+
+\begin{theorem}[Complete odd-index 2-adic valuation law and Bala's first three conjectures]\label{thm:odd-law}
+The odd-index terms of $P_n(z)$, $a_c(n)$, and $a(n)$ obey the following laws.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item For every odd $z \in \mathbb{Z}$ and every $m \not\equiv 3 \pmod 4$, $v_2(P_{2m+1}(z)) = m$. In particular, for every $n \ge 0$,
+\[
+v_2(a(8n + 1)) = 4n, \qquad v_2(a(8n + 3)) = 4n + 1, \qquad v_2(a(8n + 5)) = 4n + 2.
+\]
+Modulo~$16$, the odd parts $a(8n + 1) / 2^{4n}$, $a(8n + 3) / 2^{4n+1}$, and $a(8n + 5) / 2^{4n+2}$ are purely periodic of periods $4$, $8$, and $8$, with repeating cycles $(1, 5, 1, 13)$, $(5, 3, 1, 7, 13, 11, 9, 15)$, and $(11, 1, 7, 5, 3, 9, 15, 13)$ respectively.
+\item For every integer $z \equiv 3 \text{ or } 5 \pmod 8$ and every $n \ge 0$, $v_2(P_{8n+7}(z)) = 4n + 5$; hence for every $c \equiv 3 \text{ or } 5 \pmod 8$ and every $n \ge 0$, $v_2(a_c(8n + 7)) = 4n + 5$.
+\item For every $n \ge 0$, $2^{4n+6} \mid a(8n + 7)$, and the positive integer quotient $F_7(n) = a(8n + 7) / 2^{4n+6}$ obeys
+\begin{equation}\label{eq:F7-shift}
+F_7(n + 2^{s+1}) - F_7(n) \equiv 2^s \pmod{2^{s+1}} \qquad (s \ge 1,\; n \ge 0).
+\end{equation}
+Consequently, there exist unique 2-adic integers $\nu_1, \nu_2 \in \mathbb{Z}_2$ with $\nu_1 \equiv 5 \pmod 8$ and $\nu_2 \equiv 6 \pmod 8$ (neither lying in $\mathbb{N}$, with $\nu_1 \equiv 133 \pmod{256}$ and $\nu_2 \equiv 150 \pmod{256}$) such that for every $n \ge 0$,
+\begin{equation}\label{eq:v2-8n7}
+v_2(a(8n + 7)) = \begin{cases}
+4n + 6 & \text{if } n \equiv 0, 3, 4, 7 \pmod 8, \\
+4n + 7 & \text{if } n \equiv 1, 2 \pmod 8, \\
+4n + 5 + v_2(n - \nu_1) & \text{if } n \equiv 5 \pmod 8, \\
+4n + 5 + v_2(n - \nu_2) & \text{if } n \equiv 6 \pmod 8.
+\end{cases}
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Complete even-index 2-adic valuation law, A135920 periodicity, and Bala's fourth conjecture]\label{thm:even-law}
+Let $\Tcf(2m, 2k)$ ($m, k \ge 0$) denote Riordan's even central factorial numbers ($\Tcf(0, 0) = 1$, $\Tcf(2m, 2k) = \Tcf(2m - 2, 2k - 2) + k^2 \Tcf(2m - 2, 2k)$; OEIS A036969~\cite{BSSV89,Slo99}), and set $S(m) = \sum_{k=1}^m \Tcf(2m, 2k)$ (OEIS A135920~\cite{Han07}).
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item For every $m \ge 1$, $a(2m) = 2^{2m-1} \sum_{k=1}^m \Tcf(2m, 2k) m^{2k-1}$, and $S(m)$ satisfies $S(m + 3) \equiv S(m) \pmod 2$ together with
+\begin{equation}\label{eq:S-per}
+S(m + 3 \cdot 2^s) \equiv S(m) \pmod{2^{s+2}} \qquad (m \ge 1,\; s \ge 1).
+\end{equation}
+\item For every $n \ge 1$, $v_2(a(8n)) = 8n + 1 + v_2(n)$ and $a(8n) / (2^{8n+1} n) \equiv 1 \pmod{16 n^2}$.
+\item For every $n \ge 0$, $v_2(a(8n + 4)) = 8n + 4$, with $a(8n + 4) / 2^{8n+4} \equiv 10 n + 5 \pmod{16}$ for all $n \ge 0$ and $a(8n + 4) / 2^{8n+4} \equiv 21 (2n + 1) \pmod{32}$ for all $n \ge 1$ (and equal to $5$ at $n = 0$).
+\item For every $t \ge 0$, $2^{12t+12} \mid a(12t + 10)$, and $H(t) = a(12t + 10) / 2^{12t+12} \in \mathbb{N}_{> 0}$ obeys
+\begin{equation}\label{eq:H-shift}
+H(t + 2^s) - H(t) \equiv 2^{s-1} \pmod{2^s} \qquad (s \ge 1,\; t \ge 0).
+\end{equation}
+Consequently, there exist unique 2-adic integers $\mu_1, \mu_2 \in \mathbb{Z}_2$ (neither lying in $\mathbb{N}$, with $\mu_1 \equiv 92 \pmod{128}$ and $\mu_2 \equiv 75 \pmod{128}$) such that for every $n \ge 0$,
+\begin{equation}\label{eq:v2-8n26}
+\begin{aligned}
+v_2(a(8n + 2)) &= \begin{cases}
+8n + 1 & \text{if } n \not\equiv 1 \pmod 3, \\
+8n + 4 + v_2(j - \mu_1) & \text{if } n = 3j + 1,
+\end{cases} \\
+v_2(a(8n + 6)) &= \begin{cases}
+8n + 5 & \text{if } n \not\equiv 2 \pmod 3, \\
+8n + 8 + v_2(j - \mu_2) & \text{if } n = 3j + 2.
+\end{cases}
+\end{aligned}
+\end{equation}
+\item One has $v_2(a(2m)) \ge 2m - 1$ for all $m \ge 1$ (with equality whenever $m$ is odd and $m \not\equiv 2 \pmod 3$) and $v_2(a(2m + 1)) \ge m$ for all $m \ge 0$ (with equality whenever $m \not\equiv 3 \pmod 4$), giving sharp lower slopes $1$ on even indices and $1 / 2$ on odd indices, while the excess over the baseline is unbounded along each of $8n$, $8n + 2$, $8n + 6$, $8(8q + 5) + 7$, and $8(8q + 6) + 7$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Bala's congruences and sharpened modulo $p^{4r+1}$ Wieferich supercongruences]\label{thm:wieferich}
+The sequence $a(n)$ satisfies the following congruences at odd primes and composite moduli.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item For every $n \ge 1$, $a(2n) \equiv 0 \pmod{2n}$; for every $n \ge 0$, $a(2n + 1) \equiv 1 \pmod{(2n + 1)^2}$ (hence modulo $2n + 1$); and for every $n \ge 1$ with $\gcd(n, 30) = 1$,
+\begin{equation}\label{eq:mod-n4}
+8\, a(n) \equiv 8 + n^2 (3^{n-1} - 1) \pmod{n^4}.
+\end{equation}
+\item For every odd prime $p \ge 3$, $a(p + 1) \equiv 2 \pmod p$ (whereas $a(3) = 10 \equiv 0 \pmod 2$ at $p = 2$).
+\item For every prime $p \ge 7$ and integer $r \ge 1$,
+\begin{equation}\label{eq:mod-p4r1}
+24\, a(p^r) \equiv 24 + p^{2r} (3^{p^r} - 3) \pmod{p^{4r+1}}.
+\end{equation}
+In particular, $a(p^r) \equiv 1 \pmod{p^{2r+1}}$, $\min(v_p(a(p^r) - 1), 4r + 1) = \min(2r + v_p(3^{p-1} - 1), 4r + 1)$, and for every $0 \le e \le 2r + 1$ one has $p^{2r+e} \mid (a(p^r) - 1)$ if and only if $p^e \mid (3^{p-1} - 1)$; at $e = 2$, $a(p^r) \equiv 1 \pmod{p^{2r+2}}$ if and only if $p$ is a base-$3$ Wieferich prime~\cite{Wie09}, such as $p = 11$ where $v_{11}(a(11^r) - 1) = 2r + 2$.
+\item For every integer $r \ge 1$,
+\begin{equation}\label{eq:mod-5}
+24\, a(5^r) \equiv 24 + 5^{2r} (3^{5^r} - 3) + 24 \cdot 5^{4r} \pmod{5^{4r+1}},
+\end{equation}
+so $a(5^r) \equiv 1 \pmod{5^{2r+1}}$ with exact valuation $v_5(a(5^r) - 1) = 2r + 1$.
+\item For every integer $r \ge 1$,
+\begin{equation}\label{eq:mod-3}
+8\, a(3^r) \equiv 8 + 3^{2r} (3^{3^r - 1} - 1) \pmod{3^{4r+1}},
+\end{equation}
+which reduces to $8\, a(3^r) \equiv 8 - 3^{2r} \pmod{3^{4r+1}}$ for every $r \ge 2$ (while $a(3) = 10$ at $r = 1$), so $a(3^r) \equiv 1 \pmod{3^{2r}}$ with exact valuation $v_3(a(3^r) - 1) = 2r$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Proof overview}\label{subsec:arch}
+
+Section~\ref{sec:superblock} reduces the 2-adic properties of both odd and even indices to two finite-matrix congruences in an unramified block-weighted operator ideal. After proving formal Lagrange inversion and the recurrence $T(n + 2, k) = T(n, k - 2) + k^2 T(n, k)$ in Section~\ref{sec:lagrange}, we expand $P_{2m+1}(z) / z$ in powers of $z^2 - 1 = 8 w$ and $a(2m) / (2^{2m-1} m)$ in powers of $m^2 - 1 = 8 w$. The odd shift coefficients $c_k(m) = \sum_{r=k}^m \binom{r}{k} T(2m + 1, 2r + 1)$ obey
+\[
+c_k(m + 1) = c_{k-1}(m) + \bigl(2 + 4 k (k + 1)\bigr) c_k(m) + 8 (k + 1)^2 c_{k+1}(m) + 4 (k + 1)(k + 2) c_{k+2}(m),
+\]
+so rescaling by $c_k(m) = 2^{m - k} d_k(m)$ yields the integer operator $\mathcal{L}$ of~\eqref{eq:dk-rec} and factors out $2^m$ directly because $(k + 1)(k + 2)$ is even.
+
+For any block size $b \ge 1$, define the two-sided ideal filtration $\mathcal{F}_{b, s}$ ($s \ge 0$) of upper-banded integer matrices $U = (U_{i,j})_{i,j \ge 0}$ with $v_2(U_{i,j}) \ge s + \lfloor j / b \rfloor - \lfloor i / b \rfloor$. Modulo $\mathcal{F}_{4, 1}$, $\mathcal{L}$ decouples into $8 \times 8$ superblocks $\left(\begin{smallmatrix} M_4 & 2 J_4 \\ 0 & M_4 \end{smallmatrix}\right)$ because its inter-block entries $2 q (4q \pm 1)$ vanish modulo~$4$ for even $q$. Checking $M_4^4 \equiv I_4 \pmod 2$ and $\sum_{r=0}^3 M_4^r J_4 M_4^{3-r} \equiv 0 \pmod 2$ yields $\mathcal{L}^4 - I \in \mathcal{F}_{4, 1}$, and repeated squaring $B_{s+1} = 2 B_s + B_s^2$ gives $\mathcal{L}^{2^{s+2}} - I \in \mathcal{F}_{4, s+1}$ and $B_{s+1} - 2 B_s \in \mathcal{F}_{4, 2(s+1)}$ for all $s \ge 0$. Similarly, the even shift operator $\mathcal{E}$ decouples modulo $\mathcal{F}_{2, 1}$ into $4 \times 4$ superblocks $\left(\begin{smallmatrix} M_2 & 2 J_2 \\ 0 & M_2 \end{smallmatrix}\right)$ with $M_2^3 \equiv I_2 \pmod 2$ and $\sum_{r=0}^2 M_2^r J_2 M_2^{2-r} \equiv 0 \pmod 2$, giving $\mathcal{E}^{3 \cdot 2^s} - I \in \mathcal{F}_{2, s+1}$, and checking $(\mathcal{E}^6 - I)_{0, 0} = 27912 = 8 \cdot 3489$ and $(\mathcal{E}^6 - I)_{0, 1} = 331080 = 8 \cdot 41385$ strengthens the top row by a factor of~$2$ to prove~\eqref{eq:S-per}. Sections~\ref{sec:hensel} and~\ref{sec:complete} derive~\eqref{eq:F7-shift} and~\eqref{eq:H-shift} and extract $(\nu_1, \nu_2, \mu_1, \mu_2) \in \mathbb{Z}_2^4$ via a dyadic-isometry Hensel lemma and discrete Newton interpolation modulo~$1024$. Section~\ref{sec:wieferich} proves Theorem~\ref{thm:wieferich}, and Section~\ref{sec:lean} records the Lean~4 formalization.
+
+\section{Formal Lagrange Inversion and Shift-Triangle Expansions}\label{sec:lagrange}
+
+\subsection{Reversion of \texorpdfstring{$\asinh(x) e^{-c x}$}{arcsinh(x) exp(-cx)} in \texorpdfstring{$\mathbb{Q}[[x]]$}{Q[[x]]}}\label{subsec:rev}
+
+Work in $\mathbb{Q}[[x]]$ with formal derivative $D = d / dx$, exponential $\exp(x) = \sum_{n \ge 0} x^n / n!$, $\sinh(x) = (\exp(x) - \exp(-x)) / 2$, $\cosh(x) = (\exp(x) + \exp(-x)) / 2$, and
+\[
+\asinh(x) = \sum_{m=0}^{\infty} \frac{(-1)^m \binom{2m}{m}}{4^m (2m + 1)} x^{2m+1}.
+\]
+From $\binom{2k + 2}{k + 1} (k + 1) = 2 (2k + 1) \binom{2k}{k}$, the derivative $h(x) = D(\asinh(x)) = \sum_{m \ge 0} (-1)^m 4^{-m} \binom{2m}{m} x^{2m}$ satisfies $(1 + x^2) D h + x h = 0$, so $D(h^2 (1 + x^2)) = 2 h ((1 + x^2) D h + x h) = 0$ and $h(x)^2 (1 + x^2) = 1$. Substituting $\sinh(x)$ (which has zero constant term and $1 + \sinh^2(x) = \cosh^2(x)$) shows that $g(x) = \asinh(\sinh x)$ satisfies $(D g)^2 = h(\sinh x)^2 \cosh^2(x) = 1$ with $(D g)(0) = 1$. As $\mathbb{Q}[[x]]$ is an integral domain and $(D g + 1)(0) = 2 \ne 0$, we get $D g = 1$ and $\asinh(\sinh x) = x$; since any left inverse among zero-constant-term series with unit linear term is also a right inverse (by strong induction on degree), $\sinh(\asinh(x)) = x$ holds as well.
+
+\begin{proof}[Proof of Theorem~\ref{thm:lagrange}]
+Fix $c \in \mathbb{Z}$ and set $F_c(x) = \asinh(x) \exp(-c x)$, so $F_c(0) = 0$ and $[x^1] F_c(x) = 1$. Recursive coefficient matching produces a unique $B \in \mathbb{Q}[[x]]$ with $B(0) = 0$, $F_c(B(x)) = x$, and $B(F_c(x)) = x$. For any $D \in \mathbb{Q}[[x]]$ with $D(0) = 0$, multiplying $F_c(D(x)) = x$ by $\exp(c D(x))$ and composing with $\sinh$ or $\asinh$ shows that $F_c(D(x)) = x$ holds if and only if $D(x) = \sinh(x \exp(c D(x)))$.
+
+Set $V(x) = \exp(-c \sinh x)$, $W(x) = \exp(c \sinh x)$ (so $V W = 1$), and $H(x) = x V(x) = F_c(\sinh x)$. Composing $B(F_c(x)) = x$ with $\sinh x$ gives $B(H(x)) = \sinh x$, hence $(D B)(H(x)) \cdot D H(x) = \cosh x$. Fix $n \ge 1$; for every $1 \le k \le n$ with $m = n - k$, we verify
+\begin{equation}\label{eq:res}
+[x^m] \bigl(W(x)^{m+1} D H(x)\bigr) = \delta_{k, n}.
+\end{equation}
+For $m = 0$, $W \cdot D H = W (V + x D V) = 1 + x W D V$ has constant term~$1$. For $m \ge 1$, $V W = 1$ implies $W^2 D V = -D W$, so $D(W^m) = -m W^{m+1} D V$ and $m W^{m+1} D H = m W^{m+1} (V + x D V) = m W^m - x D(W^m)$, whose $x^m$-coefficient is $m [x^m] W^m - m [x^m] W^m = 0$; dividing by $m \ne 0$ gives~\eqref{eq:res}. Extracting $[x^{n-1}]$ from $W(x)^n (D B)(H(x)) D H(x) = \sum_{j \ge 0} ([x^j] D B) x^j W(x)^{n - j} D H(x)$ via~\eqref{eq:res} yields
+\begin{equation}\label{eq:coeffB}
+n [x^n] B = [x^{n-1}] (D B) = [x^{n-1}] \bigl(W(x)^n \cosh x\bigr) = [x^{n-1}] \bigl(\exp(c n \sinh x) \cosh x\bigr).
+\end{equation}
+Since $E_z(x) = \exp(z \sinh x)$ obeys $D E_z = z \cosh(x) E_z$, strong induction on $n$ against $T(0, 0) = 1$ and
+\[
+T(n + 1, k + 1) = \sum_{\substack{0 \le j \le n \\ j \text{ even}}} \binom{n}{j} T(n - j, k)
+\]
+gives $n! [x^n] \exp(z \sinh x) = \sum_{k=0}^n T(n, k) z^k = P_n(z)$ for all $z \in \mathbb{Q}$ and $n \ge 0$. When $c \ne 0$, $D(\exp(c n \sinh x)) = c n \exp(c n \sinh x) \cosh x$ and~\eqref{eq:coeffB} give $n! [x^n] B = (c n)^{-1} n! [x^n] \exp(c n \sinh x) = P_n(c n) / (c n) = a_c(n)$ (as $T(n, 0) = 0$ for $n \ge 1$). When $c = 0$, $W = 1$ and~\eqref{eq:coeffB} give $n! [x^n] B = (n - 1)! [x^{n-1}] \cosh x = T(n, 1) = a_0(n)$. Thus $B = A_c$, proving~(2), and setting $c = 1$ proves~(1) with $a(n) \ge T(n, n) n^{n-1} = n^{n-1} \ge 1$.
+\end{proof}
+
+\subsection{Differential recurrence and odd and even shift triangles}\label{subsec:shift}
+
+Comparing coefficients of $z^k$ in $n! [x^n] \exp(z \sinh x) = P_n(z)$ yields $n! [x^n] \sinh^k(x) = k! T(n, k)$ for all $n, k \ge 0$, with $T(n, k) = 0$ if $k > n$ or $n \not\equiv k \pmod 2$, $T(n, n) = 1$, and $T(2m + 1, 1) = 1$. Expanding $(2 \sinh x)^k = (\exp(x) - \exp(-x))^k$ gives~\cite{Han08}
+\begin{equation}\label{eq:T-binom}
+2^k k!\, T(n, k) = \sum_{j=0}^{k} (-1)^{k-j} \binom{k}{j} (2j - k)^n,
+\end{equation}
+and $D^2(\sinh^k x) = k (k - 1) \sinh^{k-2}(x) + k^2 \sinh^k(x)$ gives the two-step recurrence
+\begin{equation}\label{eq:T-rec}
+T(n + 2, k) = T(n, k - 2) + k^2 T(n, k) \qquad (n, k \ge 0),
+\end{equation}
+with $T(n, k - 2) = 0$ for $k < 2$.
+
+\begin{proposition}[Odd and even $(z^2 - 1)$-shift expansions]\label{prop:shift}
+The odd and even coefficients admit the following shift representations.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item For all $m, k \ge 0$, set $c_k(m) = \sum_{r=0}^m \binom{r}{k} T(2m + 1, 2r + 1)$. Then $2^k c_k(m) = 2^m d_k(m)$ with $d_k(m) \in \mathbb{N}$ defined by~\eqref{eq:dk-rec}, $d_k(m) = 0$ for $k > m$, and for every odd $z \in \mathbb{Z}$ with $w = (z^2 - 1) / 8 \in \mathbb{Z}$ one has $P_{2m+1}(z) = 2^m Q_m(z)$ as in~\eqref{eq:Qm}.
+\item For all $m, k \ge 0$, $T(2m, 2k) = 2^{2m - 2k} \Tcf(2m, 2k)$, so for every $m \ge 1$,
+\begin{equation}\label{eq:a2m}
+a(2m) = 2^{2m-1} \sum_{k=1}^{m} \Tcf(2m, 2k) m^{2k-1}.
+\end{equation}
+Defining $e_r(m) = \sum_{k=1}^m \binom{k-1}{r} \Tcf(2m, 2k)$ for $m \ge 1$ and $r \ge 0$, one has $e_0(m) = S(m)$, $e_r(1) = \delta_{r, 0}$, $e_r(m) = 0$ for $r \ge m$, the recurrence
+\begin{equation}\label{eq:er-rec}
+e_r(m + 1) = e_{r-1}(m) + \bigl(1 + (r + 1)^2\bigr) e_r(m) + (r + 1)(2r + 3) e_{r+1}(m) + (r + 1)(r + 2) e_{r+2}(m)
+\end{equation}
+(with $e_{-1}(m) = 0$), and for every odd $m \ge 1$ with $w = (m^2 - 1) / 8 \in \mathbb{Z}$,
+\begin{equation}\label{eq:even-shift}
+\sum_{k=1}^{m} \Tcf(2m, 2k) m^{2k-1} = m \sum_{r=0}^{m-1} 8^r w^r e_r(m).
+\end{equation}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) Applying~\eqref{eq:T-rec} at $(2m + 1, 2r + 1)$ and reindexing the first term gives
+\[
+c_k(m + 1) = \sum_{r=0}^{m} \left(\binom{r + 1}{k} + (2r + 1)^2 \binom{r}{k}\right) T(2m + 1, 2r + 1).
+\]
+Substituting $\binom{r+1}{k} = \binom{r}{k-1} + \binom{r}{k}$, $(2r + 1)^2 = 1 + 4 r (r + 1)$, and
+\[
+r (r + 1) \binom{r}{k} = k (k + 1) \binom{r}{k} + 2 (k + 1)^2 \binom{r}{k + 1} + (k + 1)(k + 2) \binom{r}{k + 2}
+\]
+(verified via $(k + 1) \binom{r}{k+1} = (r - k) \binom{r}{k}$ and $(k + 1)(k + 2) \binom{r}{k+2} = (r - k)(r - k - 1) \binom{r}{k}$) yields $c_k(m + 1) = c_{k-1}(m) + (2 + 4 k (k + 1)) c_k(m) + 8 (k + 1)^2 c_{k+1}(m) + 4 (k + 1)(k + 2) c_{k+2}(m)$. Induction on $m$ gives $2^k c_k(m) = 2^m d_k(m)$ (as $c_k(0) = \delta_{k, 0} = d_k(0)$ and $4 (k + 1)(k + 2) 2^k c_{k+2}(m) = 2^{m+1} \frac{(k+1)(k+2)}{2} d_{k+2}(m)$), with $d_k(m) = 0$ for $k > m$. For odd $z$, writing $z^2 = 1 + 8 w$ gives
+\[
+P_{2m+1}(z) = z \sum_{r=0}^{m} T(2m + 1, 2r + 1) (1 + 8 w)^r = z \sum_{k=0}^{m} 4^k w^k \cdot 2^k c_k(m) = 2^m Q_m(z).
+\]
+
+(2) From~\eqref{eq:T-rec}, $T(2m + 2, 2k + 2) = T(2m, 2k) + 4 (k + 1)^2 T(2m, 2k + 2)$, giving $T(2m, 2k) = 2^{2m - 2k} \Tcf(2m, 2k)$ by induction and hence~\eqref{eq:a2m}. Inserting $\Tcf(2m + 2, 2k) = \Tcf(2m, 2k - 2) + k^2 \Tcf(2m, 2k)$ into $e_r(m + 1)$ and applying
+\[
+\binom{s + 1}{r} + (s + 1)^2 \binom{s}{r} = \binom{s}{r - 1} + \bigl(1 + (r + 1)^2\bigr) \binom{s}{r} + (r + 1)(2r + 3) \binom{s}{r + 1} + (r + 1)(r + 2) \binom{s}{r + 2}
+\]
+at $s = k - 1$ proves~\eqref{eq:er-rec}. Expanding $m^{2k-1} = m (1 + 8 w)^{k-1}$ gives~\eqref{eq:even-shift}.
+\end{proof}
+
+\section{Unramified Superblock Filtration and Dyadic Periodicity}\label{sec:superblock}
+
+\subsection{The block-weighted ideal filtration \texorpdfstring{$\mathcal{F}_{b, s}$}{F(b, s)}}\label{subsec:filt}
+
+An infinite integer matrix $A = (A_{i,j})_{i,j \ge 0}$ is \emph{upper-banded} of width $u \in \mathbb{N}$ if $A_{i,j} = 0$ whenever $i > j + u$. The product $(A B)_{i,j} = \sum_{l=0}^{j + u_B} A_{i,l} B_{l,j}$ of upper-banded matrices of widths $u_A, u_B$ is associative, independent of any width overestimate, and upper-banded of width $u_A + u_B$. For a block size $b \ge 1$ and level $s \in \mathbb{N}$, define
+\begin{equation}\label{eq:Fbs}
+\mathcal{F}_{b, s} = \Bigl\{A : \forall i, j \ge 0,\; \exists k \in \mathbb{N},\; s + \lfloor j / b \rfloor \le k + \lfloor i / b \rfloor \text{ and } 2^k \mid A_{i,j}\Bigr\}.
+\end{equation}
+If $A \in \mathcal{F}_{b, s}$, then $2^k \mid A_{i,j}$ whenever $k + \lfloor i / b \rfloor \le s + \lfloor j / b \rfloor$; in particular, for $i < b$, every entry $A_{i,j}$ is divisible by $2^{s + \lfloor j / b \rfloor}$ and hence by $2^s$.
+
+\begin{lemma}[Ideal properties, superblock reduction, and dyadic squaring]\label{lem:Fbs}
+Fix $b \ge 1$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item One has $\mathcal{F}_{b, s_2} \subseteq \mathcal{F}_{b, s_1}$ for $s_1 \le s_2$; $\mathcal{F}_{b, s}$ is closed under addition and subtraction; $A \in \mathcal{F}_{b, s}$ implies $2 A \in \mathcal{F}_{b, s+1}$; and $A \in \mathcal{F}_{b, s_1}$, $B \in \mathcal{F}_{b, s_2}$ implies $A B \in \mathcal{F}_{b, s_1 + s_2}$. If $U, V \in \mathcal{F}_{b, 0}$ are upper-banded with $U - V \in \mathcal{F}_{b, 1}$, then $U^d - V^d \in \mathcal{F}_{b, 1}$ for every $d \ge 0$.
+\item Given $b \times b$ integer matrices $M$ and $J$, define $V = \SB_b(M, J)$ by
+\[
+V_{i,j} = \begin{cases}
+M_{i \bmod b,\, j \bmod b} & \text{if } \lfloor i / b \rfloor = \lfloor j / b \rfloor, \\
+2\, J_{i \bmod b,\, j \bmod b} & \text{if } \lfloor i / b \rfloor + 1 = \lfloor j / b \rfloor \text{ and } \lfloor j / b \rfloor \text{ is odd}, \\
+0 & \text{otherwise.}
+\end{cases}
+\]
+If $U \in \mathcal{F}_{b, 0}$ has upper band~$1$, $U - V \in \mathcal{F}_{b, 1}$, and $d \ge 1$ satisfies $M^d \equiv I_b \pmod 2$ and $\sum_{r=0}^{d-1} M^r J M^{d-1-r} \equiv 0 \pmod 2$, then $U^d - I \in \mathcal{F}_{b, 1}$.
+\item If $U$ has upper band~$1$ and $U^d - I \in \mathcal{F}_{b, 1}$, then for every $s \ge 0$ and $p \ge 0$,
+\begin{equation}\label{eq:squaring}
+U^{d \cdot 2^s} - I \in \mathcal{F}_{b, s+1}, \qquad \bigl(U^{d \cdot 2^{s+1}} - I\bigr) - 2 \bigl(U^{d \cdot 2^s} - I\bigr) \in \mathcal{F}_{b, 2(s+1)},
+\end{equation}
+and $(U^{d \cdot 2^s} - I)^p \in \mathcal{F}_{b, p(s+1)}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) If $s_1 + \lfloor l / b \rfloor \le k_1 + \lfloor i / b \rfloor$ with $2^{k_1} \mid A_{i,l}$ and $s_2 + \lfloor j / b \rfloor \le k_2 + \lfloor l / b \rfloor$ with $2^{k_2} \mid B_{l,j}$, then $s_1 + s_2 + \lfloor j / b \rfloor \le k_1 + k_2 + \lfloor i / b \rfloor$ and $2^{k_1 + k_2} \mid A_{i,l} B_{l,j}$; summing over $l$ yields $A B \in \mathcal{F}_{b, s_1 + s_2}$. Writing $U^{n+1} - V^{n+1} = U (U^n - V^n) + (U - V) V^n$ proves $U^d - V^d \in \mathcal{F}_{b, 1}$ by induction.
+
+(2) The operator $V$ has upper band $b$, lies in $\mathcal{F}_{b, 0}$, maps even blocks $2u$ into $2u$, and maps odd blocks $2u + 1$ into $\{2u, 2u + 1\}$. By induction on $n \ge 0$, $(V^n)_{i,j}$ equals $(M^n)_{i \bmod b, j \bmod b}$ if $\lfloor i / b \rfloor = \lfloor j / b \rfloor$, equals $2 (\sum_{r=0}^{n-1} M^r J M^{n-1-r})_{i \bmod b, j \bmod b}$ if $\lfloor i / b \rfloor + 1 = \lfloor j / b \rfloor$ with $\lfloor j / b \rfloor$ odd, and vanishes otherwise. At $n = d$, diagonal blocks of $V^d - I$ are even and single-drop blocks are divisible by $4$, so $V^d - I \in \mathcal{F}_{b, 1}$ and hence $U^d - I \in \mathcal{F}_{b, 1}$ by~(1).
+
+(3) Put $B_s = U^{d \cdot 2^s} - I$, so $B_{s+1} = 2 B_s + B_s^2$. Inducting from $B_0 \in \mathcal{F}_{b, 1}$, $B_s \in \mathcal{F}_{b, s+1}$ gives $2 B_s \in \mathcal{F}_{b, s+2}$ and $B_{s+1} - 2 B_s = B_s^2 \in \mathcal{F}_{b, 2(s+1)} \subseteq \mathcal{F}_{b, s+2}$ (as $2(s + 1) \ge s + 2$), whence $B_{s+1} \in \mathcal{F}_{b, s+2}$; iterating multiplication yields $B_s^p \in \mathcal{F}_{b, p(s+1)}$.
+\end{proof}
+
+\subsection{Superblock theorems for \texorpdfstring{$\mathcal{L}$}{L} and \texorpdfstring{$\mathcal{E}$}{E}}\label{subsec:LE}
+
+Define the upper-band-$1$ operators $\mathcal{L}$ and $\mathcal{E}$ encoding~\eqref{eq:dk-rec} and~\eqref{eq:er-rec}:
+\[
+\mathcal{L}_{i,j} = \begin{cases}
+1 & i = j + 1, \\
+1 + 2 j (j + 1) & i = j, \\
+2 j^2 & i + 1 = j, \\
+j (j - 1) / 2 & i + 2 = j, \\
+0 & \text{otherwise,}
+\end{cases}
+\qquad
+\mathcal{E}_{i,j} = \begin{cases}
+1 & i = j + 1, \\
+1 + (j + 1)^2 & i = j, \\
+j (2j + 1) & i + 1 = j, \\
+j (j - 1) & i + 2 = j, \\
+0 & \text{otherwise,}
+\end{cases}
+\]
+so $d_i(m + N) = \sum_{j=0}^m (\mathcal{L}^N)_{i,j} d_j(m)$ for $m \ge 0$ and $e_i(m + N) = \sum_{j=0}^{m-1} (\mathcal{E}^N)_{i,j} e_j(m)$ for $m \ge 1$.
+
+\begin{proposition}[Superblock dyadic laws for $\mathcal{L}$ and $\mathcal{E}$]\label{prop:LE}
+The operators $\mathcal{L}$ and $\mathcal{E}$ obey:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item $\mathcal{L}^4 - I \in \mathcal{F}_{4, 1}$, hence $\mathcal{L}^{2^{s+2}} - I \in \mathcal{F}_{4, s+1}$ and $(\mathcal{L}^{2^{s+3}} - I) - 2 (\mathcal{L}^{2^{s+2}} - I) \in \mathcal{F}_{4, 2(s+1)}$ for all $s \ge 0$.
+\item $\mathcal{E}^3 - I \in \mathcal{F}_{2, 1}$, hence $\mathcal{E}^{3 \cdot 2^s} - I \in \mathcal{F}_{2, s+1}$ for all $s \ge 0$, and $2^{s+2} \mid (\mathcal{E}^{3 \cdot 2^s} - I)_{0, j}$ for all $s \ge 1$ and $j \ge 0$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) Define
+\[
+M_4 = \begin{pmatrix} 1 & 0 & 1 & 0 \\ 1 & 1 & 0 & 1 \\ 0 & 1 & 1 & 0 \\ 0 & 0 & 1 & 1 \end{pmatrix}, \qquad
+J_4 = \begin{pmatrix} 0 & 0 & 0 & 0 \\ 0 & 0 & 0 & 0 \\ 1 & 0 & 0 & 0 \\ 0 & 1 & 0 & 0 \end{pmatrix}.
+\]
+We verify $\mathcal{L} \in \mathcal{F}_{4, 0}$ and $\mathcal{L} - \SB_4(M_4, J_4) \in \mathcal{F}_{4, 1}$. On upward block steps ($j = 4q + 3$, $i = 4q + 4$), $1 + \lfloor j / 4 \rfloor - \lfloor i / 4 \rfloor = 0$ and $2^0 \mid 1$. Within block $q$ ($\lfloor i / 4 \rfloor = \lfloor j / 4 \rfloor = q$), $\mathcal{L}_{4q+a, 4q+b} \bmod 2$ has subdiagonal~$1$, diagonal~$1$, first superdiagonal~$0$, and second superdiagonal $\binom{4q+2}{2} = (2q + 1)(4q + 1) \equiv 1$ at $(0, 2)$ and $\binom{4q+3}{2} = (4q + 3)(2q + 1) \equiv 1$ at $(1, 3)$, matching $M_4$. On downward block steps ($\lfloor i / 4 \rfloor = q - 1$, $\lfloor j / 4 \rfloor = q \ge 1$), the nonzero entries are $\mathcal{L}_{4q-1, 4q} = 32 q^2 \equiv 0$, $\mathcal{L}_{4q-2, 4q} = 2q(4q - 1) \equiv 2q$, and $\mathcal{L}_{4q-1, 4q+1} = 2q(4q + 1) \equiv 2q \pmod 4$, matching $0$ for even $q$ and $2 J_4$ for odd $q$. Over $\mathbb{F}_2$,
+\[
+M_4^2 \equiv \begin{pmatrix} 1 & 1 & 0 & 0 \\ 0 & 1 & 0 & 0 \\ 1 & 0 & 1 & 1 \\ 0 & 1 & 0 & 1 \end{pmatrix}, \qquad
+M_4^3 \equiv \begin{pmatrix} 0 & 1 & 1 & 1 \\ 1 & 1 & 0 & 1 \\ 1 & 1 & 1 & 1 \\ 1 & 1 & 1 & 0 \end{pmatrix}, \qquad
+M_4^4 \equiv I_4 \pmod 2,
+\]
+and $J_4 M_4^3 \equiv M_4^2 J_4 M_4$ and $M_4 J_4 M_4^2 \equiv M_4^3 J_4 \pmod 2$:
+\[
+J_4 M_4^3 \equiv M_4^2 J_4 M_4 \equiv \begin{pmatrix} 0 & 0 & 0 & 0 \\ 0 & 0 & 0 & 0 \\ 0 & 1 & 1 & 1 \\ 1 & 1 & 0 & 1 \end{pmatrix}, \qquad
+M_4 J_4 M_4^2 \equiv M_4^3 J_4 \equiv \begin{pmatrix} 1 & 1 & 0 & 0 \\ 0 & 1 & 0 & 0 \\ 1 & 1 & 0 & 0 \\ 1 & 0 & 0 & 0 \end{pmatrix} \pmod 2,
+\]
+so $\sum_{r=0}^3 M_4^r J_4 M_4^{3-r} \equiv 0 \pmod 2$. Lemma~\ref{lem:Fbs}(2)--(3) gives~(1).
+
+(2) Define $M_2 = \left(\begin{smallmatrix} 0 & 1 \\ 1 & 1 \end{smallmatrix}\right)$ and $J_2 = \left(\begin{smallmatrix} 1 & 0 \\ 1 & 1 \end{smallmatrix}\right)$. Within block $q$ ($\lfloor i / 2 \rfloor = \lfloor j / 2 \rfloor = q$), $\mathcal{E}_{2q+a, 2q+b} \bmod 2$ has subdiagonal~$1$, diagonal $1 + (2q + 1)^2 \equiv 0$ at $a = 0$ and $1 + (2q + 2)^2 \equiv 1$ at $a = 1$, and superdiagonal $(2q + 1)(4q + 3) \equiv 1$, matching $M_2$. Upward steps lie in $\mathcal{F}_{2, 1}$, and on downward steps ($\lfloor i / 2 \rfloor = q - 1$, $\lfloor j / 2 \rfloor = q \ge 1$) the nonzero entries $2q(2q - 1)$, $2q(4q + 1)$, and $(2q + 1)(2q)$ at $(0, 0)$, $(1, 0)$, and $(1, 1)$ are all congruent to $2q \pmod 4$, matching $0$ for even $q$ and $2 J_2$ for odd $q$. Over $\mathbb{F}_2$, $M_2^2 \equiv \left(\begin{smallmatrix} 1 & 1 \\ 1 & 0 \end{smallmatrix}\right)$, $M_2^3 \equiv I_2$, and
+\[
+J_2 M_2^2 + M_2 J_2 M_2 + M_2^2 J_2 \equiv \begin{pmatrix} 1 & 1 \\ 0 & 1 \end{pmatrix} + \begin{pmatrix} 1 & 0 \\ 1 & 1 \end{pmatrix} + \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix} \equiv 0 \pmod 2,
+\]
+so $\mathcal{E}^3 - I \in \mathcal{F}_{2, 1}$ and $C_s := \mathcal{E}^{3 \cdot 2^s} - I \in \mathcal{F}_{2, s+1}$ for all $s \ge 0$ by Lemma~\ref{lem:Fbs}. For $s = 1$, $C_1 \in \mathcal{F}_{2, 2}$ gives $2^{2 + \lfloor j/2 \rfloor} \mid (C_1)_{0, j}$ (hence $8 \mid (C_1)_{0, j}$ for $j \ge 2$), while $(C_1)_{0, 0} = S(7) - 1 = 27912 = 8 \cdot 3489$ and $(C_1)_{0, 1} = 331080 = 8 \cdot 41385$. Inductively, for $s \ge 1$, $C_{s+1} = 2 C_s + C_s^2$ has $2^{s+3} \mid 2 (C_s)_{0, j}$ and $2^{2s+2} \mid (C_s^2)_{0, j}$ (as $C_s^2 \in \mathcal{F}_{2, 2(s+1)}$ and $2s + 2 \ge s + 3$), giving $2^{s+2} \mid (C_s)_{0, j}$ for all $s \ge 1$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:odd-period} and Theorem~\ref{thm:even-law}\textup{(1)}]
+For $s \ge 1$ and $m, k \ge 0$, $\mathcal{L}^{2^{s+1}} - I \in \mathcal{F}_{4, s}$ yields $2^{s - \lfloor k/4 \rfloor} \mid (d_k(m + 2^{s+1}) - d_k(m))$ when $\lfloor k / 4 \rfloor \le s$. For $k = 0$ this gives $2^s \mid (d_0(m + 2^{s+1}) - d_0(m))$; for $k \ge 1$, multiplying by $4^k = 2^{2k}$ yields exponent at least $\min(2k + s - \lfloor k / 4 \rfloor, 2k) \ge s + 2$, so
+\begin{equation}\label{eq:4k-dk}
+2^{s+2} \mid 4^k \bigl(d_k(m + 2^{s+1}) - d_k(m)\bigr) \qquad (k \ge 1,\; s \ge 1,\; m \ge 0).
+\end{equation}
+Summing~\eqref{eq:Qm} gives~\eqref{eq:Qm-per}, and setting $z = 1$ ($w = 0$) gives $\Bodd(2m + 1) = 2^m d_0(m)$ and its dyadic periodicity. At $s = 1$, $d_0$ and $d_1$ have period~$4$ modulo~$2$; from $d(0) = (1)$, $d(1) = (1, 1)$, $d(2) = (3, 6, 1)$, and $d(3) = (16, 41, 19, 1)$, we find $d_0(m) \bmod 2 = (1, 1, 1, 0)$ (period~$4$) and $d_1(m) \bmod 2 = (0, 1)$ (period~$2$), so $v_2(\Bodd(2m + 1)) = m$ for $m \not\equiv 3 \pmod 4$. Also $\Bodd(0) = 1$, and for $m \ge 1$, $T(2m, 2k) = 2^{2m - 2k} \Tcf(2m, 2k)$ is even for $k < m$ while $T(2m, 2m) = 1$, so $\Bodd(2m)$ is odd.
+
+For Theorem~\ref{thm:even-law}(1),~\eqref{eq:a2m} gives the central-factorial expansion of $a(2m)$, and applying Proposition~\ref{prop:LE}(2) to $e(m)$ yields $S(m + 3) \equiv S(m) \pmod 2$ (with $S(1) = 1$, $S(2) = 2$, $S(3) = 7$, so $2 \mid S(m) \iff m \equiv 2 \pmod 3$, and similarly $2 \mid e_1(m) \iff m \equiv 1 \pmod 3$) together with~\eqref{eq:S-per}.
+\end{proof}
+
+\section{A Dyadic-Isometry Hensel Lemma and Discrete Newton Interpolation}\label{sec:hensel}
+
+All four 2-adic roots $(\nu_1, \nu_2, \mu_1, \mu_2) \in \mathbb{Z}_2^4$ arise from positive integer sequences $g : \mathbb{N} \to \mathbb{N}_{> 0}$ satisfying
+\begin{equation}\label{eq:isom}
+g(q + 2^s) - g(q) \equiv 2^s \pmod{2^{s+1}} \qquad (s \ge 0,\; q \ge 0).
+\end{equation}
+
+\begin{lemma}[Dyadic-isometry Hensel root]\label{lem:hensel}
+Let $g : \mathbb{N} \to \mathbb{N}_{> 0}$ satisfy~\eqref{eq:isom}. There exists a unique 2-adic integer $\rho \in \mathbb{Z}_2$ such that $v_2(g(q)) = v_2(q - \rho)$ for every $q \in \mathbb{N}$. Moreover, $q \ne \rho$ in $\mathbb{Z}_2$ for every $q \in \mathbb{N}$, and $2^s \mid g(q)$ if and only if $2^s \mid (q - \rho)$ in $\mathbb{Z}_2$ for all $s, q \in \mathbb{N}$.
+\end{lemma}
+
+\begin{proof}
+Iterating~\eqref{eq:isom} $u$ times gives $g(q + 2^s u) - g(q) \equiv u \cdot 2^s \pmod{2^{s+1}}$, so $v_2(g(b) - g(a)) = v_2(b - a)$ for all distinct $a, b \in \mathbb{N}$. Set $q_0 = 0$, and given $0 \le q_s < 2^s$ with $2^s \mid g(q_s)$, set $q_{s+1} = q_s$ if $2^{s+1} \mid g(q_s)$ and $q_{s+1} = q_s + 2^s$ otherwise (then $g(q_s) = 2^s c$ with $c$ odd, so $2^{s+1} \mid g(q_s + 2^s)$ by~\eqref{eq:isom}). Thus $0 \le q_s < 2^s$, $2^s \mid g(q_s)$, and $2^s \mid (q_t - q_s)$ for all $t \ge s$, defining a 2-adic Cauchy limit $\rho = \lim_{s \to \infty} q_s \in \mathbb{Z}_2$ with $2^s \mid (\rho - q_s)$ in $\mathbb{Z}_2$. Consequently, for all $s, q \in \mathbb{N}$,
+\[
+2^s \mid g(q) \iff 2^s \mid (g(q) - g(q_s)) \iff 2^s \mid (q - q_s) \iff 2^s \mid (q - \rho) \text{ in } \mathbb{Z}_2.
+\]
+Since $g(q) > 0$, taking $v = v_2(g(q))$ gives $2^{v+1} \nmid g(q)$, so $q \ne \rho$ and $v_2(q - \rho) = v$. If $\rho' \in \mathbb{Z}_2$ also obeys $v_2(g(q)) = v_2(q - \rho')$ for all $q$, then evaluating at $q = q_{w+1}$ gives $2^{w+1} \mid (q_{w+1} - \rho')$ and hence $2^{w+1} \mid (\rho - \rho')$ for all $w \ge 0$, forcing $\rho' = \rho$.
+\end{proof}
+
+To compute $(\nu_1, \nu_2, \mu_1, \mu_2)$ modulo $256$ and $128$ from initial rows ($m \le 35$ for $\mathcal{L}$ and $m \le 29$ for $\mathcal{E}$), observe that whenever $\Delta^p f(q) = \sum_{t=0}^p (-1)^{p-t} \binom{p}{t} f(q + t) \equiv 0 \pmod M$ for all $q \ge 0$, the discrete Newton series truncates modulo $M$:
+\begin{equation}\label{eq:newton}
+f(q) \equiv \sum_{r=0}^{p-1} (\Delta^r f(0)) \binom{q}{r} \pmod M \qquad (q \ge 0).
+\end{equation}
+By Proposition~\ref{prop:LE} and Lemma~\ref{lem:Fbs}(3), $(\mathcal{L}^8 - I)^p \in \mathcal{F}_{4, 2p}$ implies $2^{2p - \lfloor i/4 \rfloor} \mid \Delta^p_8 d_i(m)$ and $(\mathcal{E}^6 - I)^p \in \mathcal{F}_{2, 2p}$ implies $2^{2p - \lfloor i/2 \rfloor} \mid \Delta^p_6 e_i(m)$, bounding $p \le 5$ modulo~$1024$.
+
+\section{Complete 2-Adic Valuation Law Modulo \texorpdfstring{$8$}{8}}\label{sec:complete}
+
+\subsection{Odd indices: proof of Theorem~\ref{thm:odd-law}}\label{subsec:odd-proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:odd-law}]
+(1) For odd $z$ and $m \not\equiv 3 \pmod 4$,~\eqref{eq:Qm} reduces modulo~$2$ to $Q_m(z) \equiv z\, d_0(m) \equiv 1 \pmod 2$, so $v_2(P_{2m+1}(z)) = m$; setting $z = 2m + 1$ in $(2m + 1) a(2m + 1) = P_{2m+1}(2m + 1)$ yields $v_2(a(2m + 1)) = m$, proving $v_2(a(8n + 1)) = 4n$, $v_2(a(8n + 3)) = 4n + 1$, and $v_2(a(8n + 5)) = 4n + 2$. With $w_m = m (m + 1) / 2$, dropping $k \ge 2$ modulo~$16$ gives $a(2m + 1) / 2^m \equiv d_0(m) + 4 w_m d_1(m) \pmod{16}$. Here $d_0(m) \bmod 16$ has period~$32$ ($s = 4$), $d_1(m) \bmod 4$ has period~$8$ ($s = 2$, cycle $(0, 1, 2, 1, 0, 1, 2, 3)$), and $w_m \bmod 4$ has period~$8$. Evaluating~\eqref{eq:dk-rec} modulo~$32$ yields $(d_0(0), \ldots, d_0(31)) \bmod 32$ equal to
+\begin{align*}
+(&1, 1, 3, 16, 21, 23, 25, 0, 1, 29, 15, 8, 29, 11, 29, 24, \\
+ &1, 25, 27, 0, 5, 31, 1, 16, 1, 21, 7, 24, 13, 19, 5, 8),
+\end{align*}
+from which the three modulo-$16$ odd-part cycles follow by checking $n \bmod 8$.
+
+(2) From the $32$-tuple and period~$16$ modulo~$8$, $d_0(4n + 3) \equiv 0 \pmod 8$ for all $n \ge 0$, while $d_1(4n + 3) \equiv 1 \pmod 2$. If $z \equiv 3 \text{ or } 5 \pmod 8$, then $w = (z^2 - 1) / 8$ is odd, so $Q_{4n+3}(z) \equiv 4 z \equiv 4 \pmod 8$ and $v_2(P_{8n+7}(z)) = 4n + 5$. For $c \equiv 3 \text{ or } 5 \pmod 8$, $z = c (8n + 7) \equiv 5 \text{ or } 3 \pmod 8$ is odd and $(c (8n + 7)) a_c(8n + 7) = P_{8n+7}(z)$, so $v_2(a_c(8n + 7)) = 4n + 5$.
+
+(3) At $z = 8n + 7$ ($m = 4n + 3$), $w(n) = 2 (4 n^2 + 7 n + 3)$ is even, so $8 \mid 4^k w(n)^k$ for all $k \ge 1$. Combined with $8 \mid d_0(4n + 3)$ and $a(8n + 7) > 0$, this gives $2^{4n+6} \mid a(8n + 7)$ and $F_7(n) = a(8n + 7) / 2^{4n+6} \in \mathbb{N}_{> 0}$ with
+\begin{equation}\label{eq:8F7}
+8\, F_7(n) = \sum_{k=0}^{4n+3} 4^k w(n)^k d_k(4n + 3).
+\end{equation}
+We verify by induction on $r \ge 3$ that
+\begin{equation}\label{eq:d0-shift}
+d_0(4n + 3 + 2^{r+1}) - d_0(4n + 3) \equiv 2^{r+1} \pmod{2^{r+2}} \qquad (n \ge 0).
+\end{equation}
+Proposition~\ref{prop:LE}(1) at $r - 1$ gives $(\mathcal{L}^{2^{r+2}} - I) - 2 (\mathcal{L}^{2^{r+1}} - I) \in \mathcal{F}_{4, 2r}$. At $r = 3$, $2r = 6 \ge 5$, so $d_0(m + 16) - d_0(m) \bmod 32$ has period~$16$, and the $32$-tuple gives $d_0(4n + 19) - d_0(4n + 3) \equiv 16 \pmod{32}$ for $n = 0, 1, 2, 3$. For $r \to r + 1$ ($r \ge 3$), $2r \ge r + 3$ yields $d_0(4n + 3 + 2^{r+2}) - d_0(4n + 3) \equiv 2 (d_0(4n + 3 + 2^{r+1}) - d_0(4n + 3)) \equiv 2^{r+2} \pmod{2^{r+3}}$, proving~\eqref{eq:d0-shift}.
+
+Fix $s \ge 1$ and $n \ge 0$, and put $n' = n + 2^{s+1}$, $m = 4n + 3$, and $m' = m + 2^{s+3}$. Then $2^{s+2} \mid (w(n') - w(n)) = 2^{s+2} (8n + 7 + 2^{s+3})$. In $8(F_7(n') - F_7(n))$, the $k = 0$ term is congruent to $2^{s+3} \pmod{2^{s+4}}$ by~\eqref{eq:d0-shift} at $r = s + 2$, while for each $k \ge 1$ both $4^k (w(n')^k - w(n)^k) d_k(m')$ and $w(n)^k \cdot 4^k (d_k(m') - d_k(m))$ (by~\eqref{eq:4k-dk} at $s + 2$) vanish modulo $2^{s+4}$. Dividing by~$8$ proves~\eqref{eq:F7-shift}. Hence $F_7(n) \bmod 4$ has period~$8$, and reducing~\eqref{eq:8F7} modulo~$32$ gives $(F_7(0), \ldots, F_7(7)) \bmod 4 = (1, 2, 2, 3, 3, 0, 0, 1)$, handling $n \equiv 0, 1, 2, 3, 4, 7 \pmod 8$. For each $r \in \{5, 6\}$, $g_r(q) = F_7(8q + r) / 4 \in \mathbb{N}_{> 0}$ obeys~\eqref{eq:isom} by~\eqref{eq:F7-shift} at $s + 2$; Lemma~\ref{lem:hensel} gives a unique $\rho_r \in \mathbb{Z}_2 \setminus \mathbb{N}$, and $\nu_1 = 8 \rho_5 + 5$, $\nu_2 = 8 \rho_6 + 6$ satisfy $v_2((8q + r) - \nu_i) = 3 + v_2(q - \rho_r) = 1 + v_2(F_7(8q + r))$, proving~\eqref{eq:v2-8n7} and uniqueness.
+
+Truncating~\eqref{eq:8F7} to $k \le 3$ modulo~$1024$ (since $4096 \mid 4^k w(n)^k$ for $k \ge 4$ and $d_3(4n + 3) \equiv 1 \pmod 2$ has period~$4$): at $n = 5$ ($m = 23$, $w(5) = 2 \cdot 138$, $(d_0, d_1, d_2)(23) \equiv (592, 207, 147) \pmod{1024}$) one gets $8 F_7(5) \equiv 512 \pmod{1024}$, so $F_7(133) = F_7(5 + 128) \equiv 0 \pmod{128}$ by~\eqref{eq:F7-shift} at $s = 6$ and $\nu_1 \equiv 133 \pmod{256}$; at $n = 22$ ($m = 91 = 3 + 8 \cdot 11$, $w(22) = 2 \cdot 2093$), five-point Newton interpolation~\eqref{eq:newton} from $m \in \{3, 11, 19, 27, 35\}$ yields $d_0(91) \equiv 248 \pmod{1024}$, $d_1(91) \equiv 13 \pmod{128}$, $d_2(91) \equiv 11 \pmod{16}$, and $d_3(91) \equiv 1 \pmod 2$, giving $8 F_7(22) \equiv 512 \pmod{1024}$, $F_7(150) \equiv 0 \pmod{128}$, and $\nu_2 \equiv 150 \pmod{256}$.
+\end{proof}
+
+\subsection{Even indices: proof of Theorem~\ref{thm:even-law}(2)--(5)}\label{subsec:even-proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:even-law}\textup{(2)--(5)}]
+Induction on the central-factorial recurrence gives $\Tcf(2m, 2) = 1$ and $\Tcf(2m, 4) = (4^{m-1} - 1) / 3$ for $m \ge 1$ (odd for $m \ge 2$), hence $\Tcf(2m, 6) \equiv m \pmod 2$ for $m \ge 2$.
+
+For~(2), taking $m = 4n$ ($n \ge 1$) in~\eqref{eq:a2m} gives $a(8n) = 2^{8n+1} n\, Q$, where the integer $Q = 1 + 16 n^2 \sum_{k=2}^{4n} \Tcf(8n, 2k) (4n)^{2k-4}$ satisfies $Q \equiv 1 \pmod{16 n^2}$ and is therefore odd, so $v_2(a(8n)) = 8n + 1 + v_2(n)$.
+
+For~(3), setting $m = 4n + 2 = 2u$ ($u = 2n + 1$, $n \ge 0$) in~\eqref{eq:a2m} and using $2 \mid \Tcf(8n + 4, 6)$ gives $a(8n + 4) = 2^{8n+4} Q$ with $Q \equiv u + 4\, \Tcf(8n + 4, 4) u^3 \pmod{32}$ odd, so $v_2(a(8n + 4)) = 8n + 4$. At $n = 0$, $Q = 5$. For $n \ge 1$, $4^{4n+1} \equiv 16 \pmod{24}$ gives $\Tcf(8n + 4, 4) \equiv 5 \pmod 8$, and $u^2 \equiv 1 \pmod 8$ gives $Q \equiv 21 u \pmod{32}$, hence $Q \equiv 5 u = 10 n + 5 \pmod{16}$.
+
+For~(4), for odd $m \ge 1$ with $m \not\equiv 2 \pmod 3$, $S(m)$ is odd, so~\eqref{eq:even-shift} gives $v_2(a(2m)) = 2m - 1$, covering $8n + 2$ for $n \not\equiv 1 \pmod 3$ and $8n + 6$ for $n \not\equiv 2 \pmod 3$. The remaining odd $m$ are $m = 6t + 5$ ($t \ge 0$, $2m = 12t + 10$, with $t = 2j$ and $t = 2j + 1$ giving $8(3j + 1) + 2$ and $8(3j + 2) + 6$). Since $S(5) = 264$ and $S(m + 6) \equiv S(m) \pmod 8$ by~\eqref{eq:S-per}, $8 \mid S(6t + 5)$ and hence $8 \mid G(t) := \sum_{r=0}^{6t+4} 8^r w(t)^r e_r(6t + 5)$ with $w(t) = 3(3t^2 + 5t + 2) / 2$, so $2^{12t+12} \mid a(12t + 10)$ and $8 H(t) = (6t + 5) G(t)$. For $s \ge 1$, $t' = t + 2^s$, $m = 6t + 5$, and $m' = m + 3 \cdot 2^{s+1}$, we have $(m' - m) G(t') \equiv 0 \pmod{2^{s+4}}$ and $w(t') - w(t) = 2^{s-1} (3m + 9 \cdot 2^s) \equiv 2^{s-1} \pmod{2^s}$. Modulo $2^{s+3}$, in $G(t') - G(t)$ the $r = 0$ term vanishes by~\eqref{eq:S-per} at $s + 1$; at $r = 1$, $2^{s+2} \mid (e_1(m') - e_1(m))$ while $e_1(m')$ is odd, contributing $8 (w(t') - w(t)) e_1(m') \equiv 2^{s+2} \pmod{2^{s+3}}$; and every $r \ge 2$ term vanishes since $2^{s+5} \mid 8^r (w(t')^r - w(t)^r)$ and $8^r (e_r(m') - e_r(m))$ is divisible by $2^{\min(3r + s + 2 - \lfloor r/2 \rfloor, 3r)} \ge 2^{s+3}$. As $m$ is odd, $8(H(t') - H(t)) \equiv 2^{s+2} \pmod{2^{s+3}}$, proving~\eqref{eq:H-shift}. Lemma~\ref{lem:hensel} applied to $H(2j)$ and $H(2j + 1)$ yields unique $\mu_1, \mu_2 \in \mathbb{Z}_2 \setminus \mathbb{N}$ satisfying~\eqref{eq:v2-8n26}. Applying~\eqref{eq:newton} to $e_r(5 + 6t)$ from $m \le 29$ gives, for all $t \ge 0$, $e_0(6t + 5) \equiv 264 - 152 t + 64 \binom{t}{2} \pmod{1024}$, $e_1(6t + 5) \equiv 89 - 60 t + 80 \binom{t}{2} \pmod{128}$, $e_2(6t + 5) \equiv 3 + 10 t \pmod{16}$, and $e_3(6t + 5) \equiv 0 \pmod 2$. For $t = 56 = 2 \cdot 28$ ($m = 341$, $w = 14535$, with $(e_0, e_1, e_2) \equiv (200, 121, 3)$), $8 H(56) \equiv 512 \pmod{1024}$, so $H(2 \cdot 92) \equiv 0 \pmod{128}$ and $\mu_1 \equiv 92 \pmod{128}$; at $t = 23 = 2 \cdot 11 + 1$ ($m = 143$, $w = 2556$, $(e_0, e_1, e_2) \equiv (672, 5, 9)$), $8 H(23) \equiv 512 \pmod{1024}$, so $H(2 \cdot 75 + 1) \equiv 0 \pmod{128}$ and $\mu_2 \equiv 75 \pmod{128}$.
+
+Part~(5) follows from~\eqref{eq:a2m}, Theorem~\ref{thm:odd-period}, $n = 2^K$ on $8n$, and the Hensel approximants $q_K$ of Lemma~\ref{lem:hensel} on the other four classes.
+\end{proof}
+
+\section{Odd-Prime and Composite Wieferich Supercongruences}\label{sec:wieferich}
+
+\begin{proof}[Proof of Theorem~\ref{thm:wieferich}]
+For every odd $n \ge 1$,~\eqref{eq:T-binom} at $k = 3, 5$ gives
+\begin{equation}\label{eq:T35}
+8\, T(n, 3) = 3^{n-1} - 1, \qquad 1920\, T(n, 5) = 5^n - 5 \cdot 3^n + 10,
+\end{equation}
+and separating $k = 1, 3, 5$ and odd $k \ge 7$ in $a(n) = \sum_{k=1}^n T(n, k) n^{k-1}$ yields
+\begin{equation}\label{eq:an-odd}
+a(n) = 1 + T(n, 3) n^2 + \mathbf{1}_{n \ge 5}\, T(n, 5) n^4 + n^6 \sum_{\substack{7 \le k \le n \\ k \text{ odd}}} T(n, k) n^{k-7}.
+\end{equation}
+
+(1) By~\eqref{eq:a2m}, $2n \mid a(2n)$ for $n \ge 1$; by~\eqref{eq:an-odd}, $a(2u + 1) \equiv 1 \pmod{(2u + 1)^2}$; and if $\gcd(n, 30) = 1$, then $n$ is odd, so multiplying~\eqref{eq:an-odd} by~$8$ and applying~\eqref{eq:T35} gives~\eqref{eq:mod-n4}.
+
+(2) One has $a(3) = 10$. For an odd prime $p \ge 3$, $a(p + 1) \equiv \sum_{k=1}^{p+1} T(p + 1, k) \pmod p$. By parity, $T(p + 1, 1) = T(p + 1, p) = 0$; also $T(p + 1, p + 1) = 1$, and $T(p + 1, 2) = 2^{p-1} \equiv 1 \pmod p$ by~\eqref{eq:T-binom} and Fermat's little theorem. For $3 \le k \le p - 1$, $u^{p+1} \equiv u^2 \pmod p$ for all $u \in \mathbb{Z}$, so subtracting~\eqref{eq:T-binom} at $n = 2$ (where $T(2, k) = 0$) from $n = p + 1$ shows that $p$ divides $2^k k!\, T(p + 1, k)$; as the prefactor is coprime to $p$, $p \mid T(p + 1, k)$, yielding $a(p + 1) \equiv 2 \pmod p$.
+
+(3) For any prime $p \ge 5$, $r \ge 1$, and $q = p^r$, setting $M = (p^r - 1) / (p - 1) = \sum_{i=0}^{r-1} p^i \equiv 1 \pmod p$ gives $3^q - 3 = 3 (3^{p-1} - 1) \sum_{j=0}^{M-1} 3^{(p-1)j}$, where the sum is congruent to $M \equiv 1 \pmod p$, so $p^e \mid (3^q - 3) \iff p^e \mid (3^{p-1} - 1)$ for all $e \ge 0$. When $p \ge 7$, $5^q \equiv 5$ and $3^q \equiv 3 \pmod p$ imply $1920\, T(q, 5) \equiv 0 \pmod p$; since $\gcd(p, 1920) = 1$, $p \mid T(q, 5)$, so $p^{4r+1} \mid T(q, 5) q^4$ and $p^{4r+1} \mid q^6$. Multiplying~\eqref{eq:an-odd} by~$24$ and using $24 T(q, 3) = 3^q - 3$ yields~\eqref{eq:mod-p4r1}, and $\gcd(p, 24) = 1$ gives the divisibility equivalence and truncated valuation formula.
+
+(4) For $q = 5^r$ ($r \ge 1$),~\eqref{eq:T35} gives $384\, T(q, 5) = 5^{q-1} - 3^q + 2 \equiv -1 \equiv 384 \pmod 5$, so $T(q, 5) \equiv 1 \pmod 5$ and multiplying~\eqref{eq:an-odd} by~$24$ gives~\eqref{eq:mod-5}. Since $v_5(3^4 - 1) = v_5(80) = 1$ and $2r + 2 \le 4r$, we obtain $v_5(a(5^r) - 1) = 2r + 1$.
+
+(5) For $q = 3^r$ ($r \ge 1$), induction gives $5^{3^r} \equiv 8 \pmod 9$ and $9 \mid 3^q$, so $1920\, T(q, 5) \equiv 0 \pmod 9$, $640\, T(q, 5) \equiv 0 \pmod 3$, and $3 \mid T(q, 5)$, yielding~\eqref{eq:mod-3} from~\eqref{eq:an-odd}. For $r \ge 2$, $3^r - 1 \ge 2r + 1$ gives $2r + 3^r - 1 \ge 4r + 1$ and $8\, a(3^r) \equiv 8 - 3^{2r} \pmod{3^{4r+1}}$; since $\gcd(3, 8) = 1$ and $3 \nmid (3^{q-1} - 1)$, $v_3(a(3^r) - 1) = 2r$.
+\end{proof}
+
+\section{Formal Verification in Lean 4}\label{sec:lean}
+
+The proofs of Theorems~\ref{thm:lagrange}--\ref{thm:wieferich} are formalized in Lean~4 (using toolchain \texttt{leanprover/lean4:}\allowbreak\texttt{v4.35.0-rc2}) in the self-contained module \texttt{OeisA227463.lean}. The module has only two Mathlib imports (\texttt{Mathlib.NumberTheory.Padics.PadicIntegers} and \texttt{Mathlib.RingTheory.}\allowbreak\texttt{PowerSeries.Exp}), and every exported theorem depends solely on the three standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. Table~\ref{tab:lean} records all public definitions and theorems in namespace \texttt{OeisA227463} with their line numbers.
+
+\begin{table}[htbp]
+\centering
+\caption{Public definitions and exported theorems in \texttt{OeisA227463.lean} (namespace \texttt{OeisA227463}).}\label{tab:lean}
+\scriptsize
+\begin{tabular}{@{}lcl@{}}
+\toprule
+Declaration & Line & Content \\
+\midrule
+\leandecl{oddBlockPart} & \texttt{\#L39} & Odd-block partition triangle $T(n, k)$ (A136630) \\
+\leandecl{oddBlockBell} & \texttt{\#L48} & Odd-block Bell numbers $\Bodd(n) = P_n(1)$ (A003724) \\
+\leandecl{expSinhPoly} & \texttt{\#L54} & Polynomials $P_n(z)$ ($P_n(n)$ is A293022) \\
+\leandecl{a} & \texttt{\#L59} & Sequence $a(n) = \sum_{k=1}^n T(n, k) n^{k-1}$ (A227463) \\
+\leandecl{aShifted} & \texttt{\#L64} & Shifted coefficients $a_c(n) = \sum_{k=1}^n T(n, k) (c n)^{k-1}$ \\
+\leandecl{centralFactEven} & \texttt{\#L69} & Even central factorial numbers $\Tcf(2m, 2k)$ (A036969) \\
+\leandecl{centralFactRowSum} & \texttt{\#L77} & Row sums $S(m) = \sum_{k=1}^m \Tcf(2m, 2k)$ (A135920) \\
+\leandecl{oddShiftTri} & \texttt{\#L82} & Rescaled odd shift triangle $d_k(m)$ of~\eqref{eq:dk-rec} \\
+\leandecl{oddScaledPoly} & \texttt{\#L93} & Rescaled polynomial $Q_m(z) = P_{2m+1}(z) / 2^m$ of~\eqref{eq:Qm} \\
+\leandecl{sinhSeries} & \texttt{\#L98} & Formal power series $\sinh(x) \in \mathbb{Q}[[x]]$ \\
+\leandecl{arcsinhSeries} & \texttt{\#L103} & Formal power series $\asinh(x) \in \mathbb{Q}[[x]]$ \\
+\leandecl{arcsinhDivExp} & \texttt{\#L111} & Formal power series $\asinh(x) / \exp(x) \in \mathbb{Q}[[x]]$ \\
+\leandecl{egf} & \texttt{\#L115} & Exponential generating function $A(x)$ \\
+\leandecl{egfShifted} & \texttt{\#L120} & Shifted exponential generating function $A_c(x)$ \\
+\leandecl{expSinhSeries} & \texttt{\#L124} & Formal power series $\exp(z \sinh x) \in \mathbb{Q}[[x]]$ \\
+\leandecl{oddPart8n3Mod16} & \texttt{\#L128} & Period-$8$ table for $a(8n + 3) / 2^{4n+1} \bmod 16$ \\
+\leandecl{oddPart8n5Mod16} & \texttt{\#L140} & Period-$8$ table for $a(8n + 5) / 2^{4n+2} \bmod 16$ \\
+\midrule
+\leandecl{egf\_reversion\_and\_lagrange} & \texttt{\#L6909} & Theorem~\ref{thm:lagrange}(1): reversion and Lagrange formula \\
+\leandecl{egfShifted\_functional\_and\_lagrange} & \texttt{\#L6955} & Theorem~\ref{thm:lagrange}(2): shifted family $A_c(x)$ \\
+\leandecl{odd\_index\_scaled\_and\_dyadic\_periodicity} & \texttt{\#L6978} & Theorem~\ref{thm:odd-period}: $Q_m(z)$ and A003724 periodicity \\
+\leandecl{bala\_two\_adic\_conjectures} & \texttt{\#L7048} & Conjecture~\ref{conj:bala}: all four Bala valuations \\
+\leandecl{odd\_index\_mod16\_and\_shifted\_branch} & \texttt{\#L7064} & Theorem~\ref{thm:odd-law}(1)--(2): mod-$16$ and $a_c(8n + 7)$ \\
+\leandecl{odd\_index\_8n\_add\_7\_hensel\_classification} & \texttt{\#L7106} & Theorem~\ref{thm:odd-law}(3): $a(8n + 7)$ and $\nu_1, \nu_2 \in \mathbb{Z}_2$ \\
+\leandecl{even\_index\_central\_factorial\_and\_complete\_hensel} & \texttt{\#L7279} & Theorem~\ref{thm:even-law}(1)--(4): A135920, even classes, $\mu_1, \mu_2$ \\
+\leandecl{two\_adic\_parity\_envelopes\_and\_unbounded\_excess} & \texttt{\#L7388} & Theorem~\ref{thm:even-law}(5): parity slopes and excess \\
+\leandecl{bala\_congruences\_and\_wieferich\_supercongruences} & \texttt{\#L7479} & Theorem~\ref{thm:wieferich}: mod $p^{4r+1}$ supercongruences \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}
+\raggedright
+
+\bibitem{ADM13}
+T.~Amdeberhan, V.~De Angelis, and V.~H.~Moll, \emph{Complementary Bell numbers: arithmetical properties and Wilf's conjecture}, in \emph{Advances in Combinatorics}, Springer, Berlin, 2013, 23--56, \href{https://doi.org/10.1007/978-3-642-30979-3_2}{doi:10.1007/978-3-642-30979-3\_2}.
+
+\bibitem{AMM08}
+T.~Amdeberhan, D.~Manna, and V.~H.~Moll, \emph{The 2-adic valuation of Stirling numbers}, Experiment.\ Math.\ \textbf{17} (2008), no.~1, 69--82, \href{https://doi.org/10.1080/10586458.2008.10129026}{doi:10.1080/10586458.2008.10129026}.
+
+\bibitem{BSSV89}
+P.~L.~Butzer, M.~Schmidt, E.~L.~Stark, and L.~Vogt, \emph{Central factorial numbers; their main properties and some applications}, Numer.\ Funct.\ Anal.\ Optim.\ \textbf{10} (1989), no.~5--6, 419--488, \href{https://doi.org/10.1080/01630568908816313}{doi:10.1080/01630568908816313}.
+
+\bibitem{Com74}
+L.~Comtet, \emph{Advanced Combinatorics: The Art of Finite and Infinite Expansions}, revised and enlarged ed., D.~Reidel, Dordrecht, 1974, \href{https://doi.org/10.1007/978-94-010-2196-8}{doi:10.1007/978-94-010-2196-8}.
+
+\bibitem{Ges16}
+I.~M.~Gessel, \emph{Lagrange inversion}, J.~Combin.\ Theory Ser.~A \textbf{144} (2016), 212--249, \href{https://doi.org/10.1016/j.jcta.2016.06.018}{doi:10.1016/j.jcta.2016.06.018}.
+
+\bibitem{Gut17}
+Ilya Gutkovskiy, Sequence A293022: \emph{$a(n) = n! \cdot [x^n] \exp(n \sinh(x))$}, in \emph{The On-Line Encyclopedia of Integer Sequences}, September~28, 2017, \url{https://oeis.org/A293022}.
+
+\bibitem{Han07}
+Paul D.~Hanna, Sequence A135920: \emph{O.g.f.: $A(x) = \sum_{n \ge 0} x^n / \prod_{k=0}^n (1 - k^2 x)$}, in \emph{The On-Line Encyclopedia of Integer Sequences}, December~6, 2007, \url{https://oeis.org/A135920}.
+
+\bibitem{Han08}
+Paul D.~Hanna, Sequence A136630: \emph{Triangular array: $T(n, k)$ counts the partitions of the set $[n]$ into $k$ odd sized blocks}, in \emph{The On-Line Encyclopedia of Integer Sequences}, January~14, 2008, \url{https://oeis.org/A136630}.
+
+\bibitem{Han13}
+Paul D.~Hanna, Sequence A227463: \emph{E.g.f.\ equals the series reversion of $\asinh(x) / \exp(x)$}, in \emph{The On-Line Encyclopedia of Integer Sequences}, July~13, 2013 (with formula and conjecture entry by Peter Bala, September~3, 2026), \url{https://oeis.org/A227463}.
+
+\bibitem{Har}
+R.~H.~Hardin, Sequence A003724: \emph{Number of partitions of $n$-set into odd blocks}, in \emph{The On-Line Encyclopedia of Integer Sequences}, \url{https://oeis.org/A003724}.
+
+\bibitem{Len94}
+T.~Lengyel, \emph{On the divisibility by 2 of the Stirling numbers of the second kind}, Fibonacci Quart.\ \textbf{32} (1994), no.~3, 194--201, \href{https://doi.org/10.1080/00150517.1994.12429212}{doi:10.1080/00150517.1994.12429212}.
+
+\bibitem{Slo99}
+N.~J.~A.~Sloane, Sequence A036969: \emph{Triangle read by rows: $T(n, k) = T(n - 1, k - 1) + k^2 T(n - 1, k)$, $1 < k \le n$, $T(n, 1) = 1$}, in \emph{The On-Line Encyclopedia of Integer Sequences}, December~11, 1999, \url{https://oeis.org/A036969}.
+
+\bibitem{Sta99}
+R.~P.~Stanley, \emph{Enumerative Combinatorics}, Vol.~2, Cambridge Stud.\ Adv.\ Math., vol.~62, Cambridge Univ.\ Press, Cambridge, 1999, \href{https://doi.org/10.1017/CBO9780511609589}{doi:10.1017/CBO9780511609589}.
+
+\bibitem{Wie09}
+A.~Wieferich, \emph{Zum letzten Fermatschen Theorem}, J.~Reine Angew.\ Math.\ \textbf{136} (1909), 293--302, \href{https://doi.org/10.1515/crll.1909.136.293}{doi:10.1515/crll.1909.136.293}.
+
+\end{thebibliography}
+
+\end{document}
